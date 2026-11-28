@@ -354,9 +354,12 @@ function Distribuicao({ r, mudar }: { r: Rascunho; mudar: (r: Rascunho) => void 
           Escolha as ações e a percentagem de cada uma (têm de somar 100%). Também pode juntar ações no modo <b>Cada ação</b>.
           «Adicionar todos os favoritos» junta os que faltam e reparte 100% em partes iguais.
         </p>
-        <div className="mt-2 flex flex-wrap items-center gap-2" role="tablist" aria-label="Procurar em">
-          <Chip ativo={!soFavoritos} onClick={() => setSoFavoritos(false)}>Todas</Chip>
-          <Chip ativo={soFavoritos} onClick={() => setSoFavoritos(true)}>⭐ Favoritos · {favoritos.size}</Chip>
+        <div className="mt-2 flex flex-wrap items-center gap-2">
+          {/* só os separadores dentro do "tablist" (o botão a seguir não é um separador) */}
+          <div className="flex gap-2" role="tablist" aria-label="Procurar em">
+            <Chip ativo={!soFavoritos} onClick={() => setSoFavoritos(false)}>Todas</Chip>
+            <Chip ativo={soFavoritos} onClick={() => setSoFavoritos(true)}>⭐ Favoritos · {favoritos.size}</Chip>
+          </div>
           <button type="button" disabled={!favDisponiveis.length} onClick={juntarFavoritos}
             className="rounded-lg px-3 py-1 text-sm font-medium text-sky-700 ring-1 ring-sky-300 disabled:text-slate-400 disabled:ring-slate-200 dark:text-sky-400 dark:ring-sky-800 dark:disabled:ring-slate-800">
             Adicionar todos os favoritos{favDisponiveis.length ? ` (${favDisponiveis.length})` : ''}

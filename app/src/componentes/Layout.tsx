@@ -95,7 +95,7 @@ export function Layout() {
           {LINKS.filter(l => !l.soPc).map(l => (
             <NavLink key={l.para} to={l.para} end
               className={({ isActive }) => `flex flex-col items-center gap-0.5 py-2 text-[11px] font-medium ${isActive
-                ? 'text-sky-600 dark:text-sky-400' : 'text-slate-500'}`}>
+                ? 'text-sky-700 dark:text-sky-400' : 'text-slate-500'}`}>
               <span aria-hidden className="text-lg leading-none">{l.icone}</span>
               {l.texto}
             </NavLink>

@@ -210,7 +210,9 @@ export function TabelaPosicoes({ posicoes, apagar }: { posicoes: Posicao[]; apag
     ro.observe(cx)
     ro.observe(tab)
     return () => ro.disconnect()
-  })
+    // só quando a tabela aparece (as mudanças de tamanho chegam pelo ResizeObserver); correr
+    // depois de cada desenho obrigava o browser a recalcular a página inteira
+  }, [ordenadas.length > 0])
 
   // célula da linha de totais para cada coluna
   const total: Record<string, React.ReactNode> = {

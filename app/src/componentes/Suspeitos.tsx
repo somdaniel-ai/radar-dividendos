@@ -56,7 +56,7 @@ function Linha({ s, d, onDecidir, onDesfazer }: {
               className="w-24 rounded-lg border border-slate-300 bg-white px-2 py-1 text-right dark:border-slate-700 dark:bg-slate-950" />
           </label>
           <button type="button" disabled={!(v > 0 && v <= s.valor)} onClick={() => onDecidir('confirmar', v)}
-            className="rounded-lg bg-amber-500 px-3 py-1 font-medium text-white disabled:opacity-40">É extraordinário</button>
+            className="rounded-lg bg-amber-500 px-3 py-1 font-medium text-amber-950 disabled:opacity-40">É extraordinário</button>
           <button type="button" onClick={() => onDecidir('rejeitar', 0)}
             className="rounded-lg px-3 py-1 font-medium ring-1 ring-slate-300 dark:ring-slate-700">É normal</button>
         </div>

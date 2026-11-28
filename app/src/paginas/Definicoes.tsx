@@ -23,13 +23,13 @@ const ler = (s: string) => {
   return Number.isFinite(n) ? n : null
 }
 
-function CampoNumero({ valor, pct, onMudar, sufixo }: { valor: number; pct?: boolean; onMudar: (v: number) => void; sufixo?: string }) {
+function CampoNumero({ valor, pct, onMudar, sufixo, rotulo }: { valor: number; pct?: boolean; onMudar: (v: number) => void; sufixo?: string; rotulo: string }) {
   const mostrar = (v: number) => numero(pct ? v * 100 : v, pct ? 2 : 2).replace(/,00$/, '').replace(/(,\d)0$/, '$1')
   const [texto, setTexto] = useState(mostrar(valor))
   useEffect(() => setTexto(mostrar(valor)), [valor]) // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <span className="inline-flex items-center gap-1">
-      <input inputMode="decimal" value={texto} onChange={e => setTexto(e.target.value)}
+      <input inputMode="decimal" value={texto} onChange={e => setTexto(e.target.value)} aria-label={rotulo}
         onBlur={() => { const n = ler(texto); if (n == null) setTexto(mostrar(valor)); else onMudar(pct ? n / 100 : n) }}
         onKeyDown={e => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur() }}
         className="w-24 rounded-lg border border-slate-300 bg-white px-2 py-1 text-right text-base dark:border-slate-700 dark:bg-slate-950" />
@@ -63,7 +63,7 @@ function Campo({ caminho, rotulo, tipo, ajuda, opcoes, sufixo }: {
           <input type="checkbox" className="size-5" checked={Boolean(v)} onChange={e => alterar(caminho, e.target.checked)} aria-label={rotulo} />
         )}
         {(tipo === 'pct' || tipo === 'num') && (
-          <CampoNumero valor={v as number} pct={tipo === 'pct'} onMudar={n => alterar(caminho, n)} sufixo={sufixo} />
+          <CampoNumero valor={v as number} pct={tipo === 'pct'} onMudar={n => alterar(caminho, n)} sufixo={sufixo} rotulo={rotulo} />
         )}
         {tipo === 'hora' && (
           <input type="time" value={String(v ?? '')} aria-label={rotulo} step={60}
@@ -111,12 +111,12 @@ function TabelaPaises() {
             {Object.entries(paises).map(([pais, cfg]) => (
               <tr key={pais} className="border-t border-slate-100 dark:border-slate-800">
                 <td className="py-1 pr-2 font-medium">{pais}</td>
-                <td className="py-1"><CampoNumero pct valor={cfg.retencao} onMudar={n => mudar(pais, 'retencao', n)} /></td>
+                <td className="py-1"><CampoNumero pct valor={cfg.retencao} onMudar={n => mudar(pais, 'retencao', n)} rotulo={`Retenção — ${pais}`} /></td>
                 <td className="py-1">{cfg.retencao_w8ben !== undefined
-                  ? <CampoNumero pct valor={cfg.retencao_w8ben} onMudar={n => mudar(pais, 'retencao_w8ben', n)} />
+                  ? <CampoNumero pct valor={cfg.retencao_w8ben} onMudar={n => mudar(pais, 'retencao_w8ben', n)} rotulo={`Com W-8BEN — ${pais}`} />
                   : <button type="button" className="text-xs text-sky-700 underline dark:text-sky-400" onClick={() => mudar(pais, 'retencao_w8ben', cfg.retencao)}>definir</button>}</td>
-                <td className="py-1"><CampoNumero pct valor={cfg.credito_max ?? cfg.retencao} onMudar={n => mudar(pais, 'credito_max', n)} /></td>
-                <td className="py-1"><button type="button" onClick={() => remover(pais)} className="text-red-600" aria-label={`Remover ${pais}`}>✕</button></td>
+                <td className="py-1"><CampoNumero pct valor={cfg.credito_max ?? cfg.retencao} onMudar={n => mudar(pais, 'credito_max', n)} rotulo={`Crédito máximo — ${pais}`} /></td>
+                <td className="py-1"><button type="button" onClick={() => remover(pais)} className="text-red-600 dark:text-red-400" aria-label={`Remover ${pais}`}>✕</button></td>
               </tr>
             ))}
           </tbody>

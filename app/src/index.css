@@ -45,3 +45,14 @@ body {
 input[type="number"] {
   -moz-appearance: textfield;
 }
+
+/* Acessibilidade (contraste mínimo WCAG AA de 4,5:1): o cinzento dos textos secundários
+   (text-slate-500) não chegava sobre o fundo da página (claro) nem sobre os cartões escuros.
+   Fica um tom mais escuro no modo claro e mais claro no modo escuro — exceto onde já há uma cor
+   própria para o modo escuro. (Fora das camadas do Tailwind, para ganhar às classes.) */
+html:not(.dark) .text-slate-500 {
+  color: var(--color-slate-600);
+}
+.dark .text-slate-500:not([class*="dark:text-"]) {
+  color: var(--color-slate-400);
+}

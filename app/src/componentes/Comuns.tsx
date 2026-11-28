@@ -24,7 +24,9 @@ export function Estrela({ ativa, onClick, tamanho = 'text-xl' }: { ativa: boolea
     <button
       type="button"
       onClick={e => { e.preventDefault(); e.stopPropagation(); onClick() }}
-      className={`${tamanho} leading-none ${ativa ? 'text-amber-500' : 'text-slate-300 hover:text-amber-400 dark:text-slate-600'}`}
+      // zona de toque de 28 px (o mínimo WCAG 2.2 é 24 px), com margem negativa para não mudar o aspeto;
+      // estrela vazia com contraste de pelo menos 3:1 (ícones), para se ver bem
+      className={`${tamanho} -m-1 inline-flex min-h-7 min-w-7 items-center justify-center leading-none ${ativa ? 'text-amber-500' : 'text-slate-500 hover:text-amber-500 dark:text-slate-400'}`}
       aria-label={ativa ? 'Remover dos favoritos' : 'Adicionar aos favoritos'}
       aria-pressed={ativa}
     >

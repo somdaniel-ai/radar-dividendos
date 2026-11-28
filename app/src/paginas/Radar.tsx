@@ -205,17 +205,22 @@ export function Radar({ soFavoritos = false }: { soFavoritos?: boolean }) {
   // (numa caixa própria, com os títulos e o nome da ação fixos).
   const caixaTabela = useRef<HTMLDivElement>(null)
   const [estreita, setEstreita] = useState(false)
+  // (só quando a tabela aparece: antes corria depois de CADA desenho e obrigava o browser a
+  // recalcular a página inteira — ~0,8 s a abrir o Radar num telemóvel, onde a tabela nem se vê)
+  const pronto = !aCarregar && !!params
   useLayoutEffect(() => {
     const caixa = caixaTabela.current
     const tab = caixa?.querySelector('table')
     if (!caixa || !tab || typeof ResizeObserver === 'undefined') return
-    const medir = () => setEstreita(tab.offsetWidth > caixa.clientWidth + 1)
+    const pc = window.matchMedia('(min-width: 768px)')
+    const medir = () => { if (pc.matches) setEstreita(tab.offsetWidth > caixa.clientWidth + 1) }
     medir()
+    // as mudanças de tamanho (colunas, janela, rodar o ecrã) chegam pelo ResizeObserver
     const ro = new ResizeObserver(medir)
     ro.observe(caixa)
     ro.observe(tab)
     return () => ro.disconnect()
-  })
+  }, [pronto])
 
   if (erro) return <Erro texto={erro} />
   if (aCarregar || !params) return <Carregando />

@@ -523,7 +523,7 @@ if (extrato) {
   if (etf) for (const [nome, largura, c, testar] of casos) {
     await verificar(nome, `#/acao/${etf.ticker}`, {
       largura, altura: largura < 500 ? 844 : 800, espera: '[data-composicao-etf]',
-      preparar: ctx => ctx.route(`**/data/acoes/${encodeURIComponent(etf.ticker)}.json`, async rota => {
+      preparar: ctx => ctx.route(`**/data/acoes/${encodeURIComponent(etf.ticker)}.json*`, async rota => {
         const r = await rota.fetch()
         const j = await r.json()
         if (c) j.composicao = c
@@ -732,6 +732,32 @@ for (const [nome, largura] of [['copia-pc', 1280], ['copia-telemovel', 390]]) {
       },
     })
   }
+}
+
+// ——— App instalada (service worker): abre sem rede com os dados guardados ———
+if (!process.env.VERIFICAR_SO || process.env.VERIFICAR_SO.split(',').includes('app-instalada')) {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'allow' })
+  const p = await ctx.newPage()
+  const erros = []
+  const lista = 'li:has(a[href*="/acao/"])'
+  try {
+    await p.goto(`${BASE}#/`)
+    await p.waitForSelector(lista, { timeout: 60000 })
+    await p.evaluate(async () => { await navigator.serviceWorker.ready })
+    await p.reload()
+    await p.waitForSelector(lista, { timeout: 60000 })
+    await p.waitForTimeout(1500)
+    // sem rede: abre na mesma
+    await ctx.setOffline(true)
+    await p.reload()
+    await p.waitForSelector(lista, { timeout: 30000 }).catch(() => erros.push('sem rede, a app não abriu com os dados guardados'))
+    await ctx.setOffline(false)
+  } catch (e) {
+    erros.push(String(e.message ?? e).split('\n')[0])
+  }
+  await ctx.close()
+  console.log(`${erros.length ? '✗' : '✓'} app-instalada`)
+  for (const e of erros) { console.log(`    ${e}`); problemas.push(`app-instalada: ${e}`) }
 }
 
 // ——— Meta: limites com barras deslizantes (a proposta muda logo; ao largar, grava nas Definições) ———

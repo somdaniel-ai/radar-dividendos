@@ -155,7 +155,7 @@ export function VistaAcao({ dados }: { dados: AcaoDetalhe }) {
         </div>
         <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
           <Grande rotulo="Preço" valor={euros(a.preco_eur)}
-            sub={<>{moeda(a.preco, m)} · <span className={(a.variacao_dia ?? 0) >= 0 ? 'text-emerald-600' : 'text-red-600'}>{pctSinal(a.variacao_dia, 2)} hoje</span></>} />
+            sub={<>{moeda(a.preco, m)} · <span className={(a.variacao_dia ?? 0) >= 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'}>{pctSinal(a.variacao_dia, 2)} hoje</span></>} />
           <Grande rotulo="Yield líquido" valor={pct(a.yield.liquido, 2)} sub={`bruto ${pct(a.yield.bruto, 2)} · imposto ${pct(a.imposto.taxa, 0)}`} />
           <Grande rotulo={`Preço justo (${pct(params.preco.yield_alvo, 0)})`}
             valor={<span className={a.abaixo_preco_justo ? 'text-emerald-700 dark:text-emerald-400' : ''}>{euros(a.preco_justo_eur)}{a.abaixo_preco_justo ? ' ✓' : ''}</span>}
@@ -311,7 +311,9 @@ export function VistaAcao({ dados }: { dados: AcaoDetalhe }) {
               min={aj ? e?.min_aj : e?.min} max={aj ? e?.max_aj : e?.max} moedaCod={m}
               pMin={params.preco.limite_perto_minimo} pMax={params.preco.limite_perto_maximo} />
           })}
-          <Linha rotulo="Variação em 12 meses" valor={pctSinal(a.variacao_12m)} destaque={(a.variacao_12m ?? 0) < 0 ? 'text-red-700 dark:text-red-400' : 'text-emerald-700 dark:text-emerald-400'} />
+          <dl>
+            <Linha rotulo="Variação em 12 meses" valor={pctSinal(a.variacao_12m)} destaque={(a.variacao_12m ?? 0) < 0 ? 'text-red-700 dark:text-red-400' : 'text-emerald-700 dark:text-emerald-400'} />
+          </dl>
         </Cartao>
       </div>
 
@@ -326,7 +328,8 @@ export function VistaAcao({ dados }: { dados: AcaoDetalhe }) {
 
       {/* histórico */}
       <Cartao titulo="Histórico de dividendos (últimos 24)">
-        <div className="max-h-80 overflow-y-auto">
+        {/* caixa com scroll: tabIndex para se poder percorrer só com o teclado */}
+        <div className="max-h-80 overflow-y-auto" tabIndex={0} role="region" aria-label="Histórico de dividendos">
           <table className="w-full text-sm">
             <thead className="text-left text-xs text-slate-500"><tr><th className="py-1">Data ex-dividendo</th><th className="py-1 text-right">Valor</th><th className="py-1 text-right">Extra</th></tr></thead>
             <tbody>

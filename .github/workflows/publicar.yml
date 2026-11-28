@@ -175,6 +175,12 @@ jobs:
         working-directory: app
         run: npm run verificar
 
+      # acessibilidade (axe-core, regras WCAG 2.2 A/AA): contraste, nomes para o VoiceOver,
+      # teclado, tamanho dos botões… em 12 páginas, no PC e no telemóvel, claro e escuro
+      - name: Verificar a acessibilidade
+        working-directory: app
+        run: npm run acessibilidade
+
       # se a atualização noturna (ou a pedido) falhar, guarda um alerta "a atualização falhou",
       # que vai na próxima mensagem do Telegram (só biblioteca padrão do Python)
       - name: Avisar (alertas/Telegram) que a atualização falhou
