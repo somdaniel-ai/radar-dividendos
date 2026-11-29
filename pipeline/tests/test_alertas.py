@@ -252,6 +252,14 @@ def test_sem_segredos(monkeypatch):
         monkeypatch.delenv(k, raising=False)
     with pytest.raises(SystemExit, match="SUPABASE_CHAVE_MOTOR"):
         tg.teste()
+    # numa cópia sem alertas configurados, o envio de hora a hora não falha; o teste sim
+    assert tg.main([]) == 0 and tg.main(["--agora"]) == 0
+    with pytest.raises(SystemExit):
+        tg.main(["--teste"])
+    # só parte dos segredos: é um erro de configuração e deve avisar
+    monkeypatch.setenv("TELEGRAM_TOKEN", "x")
+    with pytest.raises(SystemExit, match="SUPABASE_CHAVE_MOTOR"):
+        tg.main([])
 
 
 def test_filtro_do_registo_esconde_os_simbolos():

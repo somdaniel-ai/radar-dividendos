@@ -507,6 +507,8 @@ def executar(saida: Path, tickers: list[str] | None = None, limite: int | None =
     meta["termos_sem_traducao"] = termos.relatorio()
     _escrever(saida / "extraordinarios_suspeitos.json", {"gerado_em": meta["gerado_em"], "suspeitos": suspeitos})
     _escrever(saida / "radar.json", {"gerado_em": meta["gerado_em"], "acoes": resumos})
+    # tamanho real (sem compressão), para a app mostrar o progresso na primeira abertura
+    meta["tamanho_radar"] = (saida / "radar.json").stat().st_size
     # alertas da carteira e dos favoritos (no registo só contagens: o repositório é público)
     if ctx_alertas is not None:
         itens_alerta = al.calcular({r["ticker"]: r for r in resumos}, antigo_radar, ctx_alertas, hoje,

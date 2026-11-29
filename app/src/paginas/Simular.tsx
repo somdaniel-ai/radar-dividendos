@@ -17,6 +17,7 @@ import { EtiquetaNivel } from '../componentes/Nivel'
 import { MetaRendimento } from '../componentes/MetaRendimento'
 import { Projecao } from '../componentes/Projecao'
 import { paramsAtuais, useParametroUrl } from '../lib/posicao'
+import { COM_CONTA } from '../lib/config'
 
 const K_VALOR = 'radar.simulador.valor'
 const K_RASCUNHO = 'radar.simulador.rascunho'
@@ -464,7 +465,7 @@ function Distribuicao({ r, mudar }: { r: Rascunho; mudar: (r: Rascunho) => void 
           </ul>
         ) : <p className="mt-3 text-sm text-slate-500">Ainda não há cenários guardados.</p>}
         <p className="mt-2 text-xs text-slate-500">
-          <TextoSync />{!sessao && <> <Link to="/definicoes#conta" className="underline">Entre com o GitHub</Link> para os ver também no iPhone.</>}
+          <TextoSync />{!sessao && COM_CONTA && <> <Link to="/definicoes#conta" className="underline">Entre com o GitHub</Link> para os ver também no iPhone.</>}
         </p>
       </Cartao>
     </div>

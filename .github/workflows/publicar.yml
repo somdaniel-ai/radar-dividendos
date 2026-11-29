@@ -10,7 +10,7 @@ on:
     - cron: "15 2 * * *"
   push:
     branches: [main]
-    paths: ["app/**", "pipeline/**", ".github/workflows/publicar.yml"]
+    paths: ["app/**", "pipeline/**", "config.json", ".github/workflows/publicar.yml"]
   workflow_dispatch:
     inputs:
       minutos:
@@ -57,6 +57,8 @@ jobs:
       - name: Manter o Supabase acordado
         continue-on-error: true
         run: |
+          # numa cópia da app sem Supabase (config.json com supabase_url vazio) não há nada a acordar
+          [ -n "$(jq -r '.supabase_url // ""' config.json)" ] || { echo "Sem Supabase configurado"; exit 0; }
           curl -fsS -X POST "$(jq -r .supabase_url config.json)/rest/v1/rpc/ping"             -H "apikey: $(jq -r .supabase_chave_publica config.json)" -H "Content-Type: application/json" -d '{}'             && echo " ← Supabase acordado"
 
       - uses: actions/setup-python@v5

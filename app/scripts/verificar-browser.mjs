@@ -35,6 +35,11 @@ const browser = await chromium.launch({ channel: canal, headless: true })
 async function verificar(nome, rota, { largura = 1280, altura = 800, espera, extra, armazenamento, preparar } = {}) {
   // VERIFICAR_SO=meta-pc,meta-telemovel → corre só estas (para investigar uma falha)
   if (process.env.VERIFICAR_SO && !process.env.VERIFICAR_SO.split(',').includes(nome)) return
+  // cópia da app sem Supabase (config.json com supabase_url vazio): não há conta para verificar
+  if (!CONFIG.supabase_url && (armazenamento?.['radar.sessao'] || nome.startsWith('conta-'))) {
+    console.log(`– ${nome} (saltado: esta cópia não tem conta configurada)`)
+    return
+  }
   const ctx = await browser.newContext({ viewport: { width: largura, height: altura }, serviceWorkers: 'block' })
   if (preparar) await preparar(ctx)
   if (armazenamento) await ctx.addInitScript(o => { for (const [k, v] of Object.entries(o)) localStorage.setItem(k, v) }, armazenamento)
@@ -758,6 +763,29 @@ if (!process.env.VERIFICAR_SO || process.env.VERIFICAR_SO.split(',').includes('a
   await ctx.close()
   console.log(`${erros.length ? '✗' : '✓'} app-instalada`)
   for (const e of erros) { console.log(`    ${e}`); problemas.push(`app-instalada: ${e}`) }
+}
+
+// ——— Primeira abertura (rede lenta, nada guardado): mensagem logo no HTML e barra de progresso ———
+if (!process.env.VERIFICAR_SO || process.env.VERIFICAR_SO.split(',').includes('primeira-abertura')) {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' })
+  const p = await ctx.newPage()
+  const erros = []
+  try {
+    const html = await (await fetch(BASE)).text()
+    if (!html.includes('A abrir a app')) erros.push('a página não traz a mensagem «A abrir a app…» antes de o código chegar')
+    const cdp = await ctx.newCDPSession(p)
+    await cdp.send('Network.enable')
+    await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 150, downloadThroughput: 1.6e6 / 8, uploadThroughput: 750e3 / 8 })
+    await p.goto(`${BASE}#/`)
+    await p.waitForSelector('[data-progresso-radar]', { timeout: 30000 }).catch(() => erros.push('não apareceu a barra de progresso enquanto os dados descarregavam'))
+    await p.waitForSelector('li:has(a[href*="/acao/"])', { timeout: 120000 })
+    if (await p.$('[data-progresso-radar]')) erros.push('a barra de progresso ficou no ecrã depois de a lista aparecer')
+  } catch (e) {
+    erros.push(String(e.message ?? e).split('\n')[0])
+  }
+  await ctx.close()
+  console.log(`${erros.length ? '✗' : '✓'} primeira-abertura`)
+  for (const e of erros) { console.log(`    ${e}`); problemas.push(`primeira-abertura: ${e}`) }
 }
 
 // ——— Meta: limites com barras deslizantes (a proposta muda logo; ao largar, grava nas Definições) ———

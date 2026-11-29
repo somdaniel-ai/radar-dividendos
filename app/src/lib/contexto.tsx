@@ -4,7 +4,7 @@ import type { Acao, Meta, Parametros } from '../tipos'
 import { apagar, gravar, ler } from './armazenamento'
 import { recalcular, semDecididos, type AcaoCalculada } from './calculos'
 import { CHAVE_COLUNAS, lerColunas } from './colunas'
-import { lerMeta, lerPadrao, lerRadar } from './dados'
+import { lerMeta, lerPadrao, lerRadar, radarMostrado, totalRadar } from './dados'
 import { ALERTAS_PADRAO } from './alertas'
 import { aplicarPrecos, CHAVE_PRECOS, MAXIMO_ACOES, pedirPrecos, precosValidos, simbolosPara, type PrecosAgora } from './atualizar'
 import { META_PADRAO } from './meta'
@@ -165,7 +165,7 @@ export function ProvedorApp({ children }: { children: ReactNode }) {
   const [precosGuardados, setPrecosGuardados] = useState<PrecosAgora | null>(() => ler<PrecosAgora | null>(CHAVE_PRECOS, null))
 
   useEffect(() => {
-    Promise.all([lerRadar(), lerMeta(), lerPadrao()])
+    Promise.all([lerRadar(), lerMeta().then(m => { totalRadar(m.tamanho_radar); return m }), lerPadrao()])
       .then(([r, m, p]) => { setRadar(r.acoes); setMeta(m); setPadrao(comNovidades(p)) })
       .catch(e => setErro(String(e.message ?? e)))
   }, [])
@@ -402,8 +402,11 @@ export function ProvedorApp({ children }: { children: ReactNode }) {
     return { atualizadas, pedidas: Math.min(lista.length, MAXIMO_ACOES), falhados: r.falhados ?? [] }
   }, [radar, naCarteira, favoritos])
 
+  const aCarregar = !erro && (!radar || !params)
+  useEffect(() => { if (!aCarregar) radarMostrado() }, [aCarregar])
+
   const valor: Contexto = {
-    aCarregar: !erro && (!radar || !params),
+    aCarregar,
     erro, meta, padrao, params, acoes, hoje,
     alterar, repor, personalizado: Object.keys(pessoal.alteracoes).length > 0,
     favoritos, alternarFavorito, notas: pessoal.notas, gravarNota, tema, setTema,

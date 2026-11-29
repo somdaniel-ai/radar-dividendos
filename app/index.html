@@ -13,9 +13,24 @@
     <link rel="icon" href="icone.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="apple-touch-icon-180x180.png" />
     <title>Radar de Dividendos</title>
+    <script>
+      // tema escuro antes de a app chegar (evita um clarão branco na abertura)
+      try {
+        var t = JSON.parse(localStorage.getItem('radar.tema') || '"auto"')
+        if (t === 'escuro' || (t === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches)) document.documentElement.classList.add('dark')
+      } catch (e) {}
+    </script>
+    <style>
+      /* mensagem enquanto o código da app descarrega (a app substitui-a quando arranca) */
+      #abrir { font: 15px/1.5 system-ui, -apple-system, sans-serif; color: #475569; text-align: center; padding: 30vh 24px 0 }
+      #abrir b { display: block; font-size: 20px; color: #0f172a; margin-bottom: 6px }
+      html.dark, html.dark body { background: #0b1220 }
+      html.dark #abrir { color: #94a3b8 }
+      html.dark #abrir b { color: #e2e8f0 }
+    </style>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root"><div id="abrir" role="status"><b>📡 Radar de Dividendos</b>A abrir a app…</div></div>
     <noscript>Esta aplicação precisa de JavaScript.</noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>

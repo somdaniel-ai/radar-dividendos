@@ -174,6 +174,8 @@ export interface Meta {
   ultima_atualizacao_completa: string | null
   total_universo: number
   total_radar: number
+  /** tamanho do radar.json sem compressão (para mostrar o progresso da primeira abertura) */
+  tamanho_radar?: number
   sem_dividendos_recentes: string[]
   erros: { ticker: string; erro: string }[]
   aviso: string

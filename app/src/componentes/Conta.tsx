@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useApp } from '../lib/contexto'
-import { REPOSITORIO } from '../lib/config'
+import { COM_CONTA, REPOSITORIO } from '../lib/config'
 import { lerErroEntrada } from '../lib/entrada'
 import { dataHora } from '../lib/formato'
 import { Cartao } from './Comuns'
@@ -26,6 +26,7 @@ export function BotaoConta() {
       </Link>
     )
   }
+  if (!COM_CONTA) return null
   // leva à explicação (Definições → Conta): a conta é só do dono; os visitantes usam a app sem ela
   return (
     <Link to="/definicoes#conta"
@@ -40,6 +41,20 @@ export function CartaoConta() {
   const { sessao, sync, entrar, sair, sincronizarAgora } = useApp()
   const [erro, setErro] = useState<string | null>(() => lerErroEntrada())
   const [aEntrar, setAEntrar] = useState(false)
+
+  if (!COM_CONTA) {
+    // cópia da app sem Supabase configurado (ver o guia "Ter uma cópia própria" no README)
+    return (
+      <Cartao titulo={<span id="conta">Conta</span>}>
+        <p className="text-sm" data-sem-conta>
+          Esta cópia da app não tem conta configurada: tudo fica guardado <b>só neste aparelho</b>. Faça cópias de segurança
+          aqui nas Definições. Para ter a conta e os alertas, siga o{' '}
+          <a href={`https://github.com/${REPOSITORIO}#ter-uma-cópia-própria`} target="_blank" rel="noreferrer"
+            className="text-sky-700 underline dark:text-sky-400">guia</a> (passo 2).
+        </p>
+      </Cartao>
+    )
+  }
 
   if (!sessao) {
     return (

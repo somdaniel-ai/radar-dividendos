@@ -15,7 +15,149 @@ Aplicação pessoal para analisar ações e ETFs de dividendos disponíveis na X
 | 4 | Supabase: login e carteira | ✅ concluída |
 | 5 | Simulador, Meta de rendimento e Projeção | ✅ concluída |
 | 6 | Calendário, Alertas (Telegram) e "Atualizar agora" | ✅ concluída |
-| 7 | Afinações | ⏳ |
+| 7 | Afinações (rapidez, acessibilidade, cópia de segurança, documentação, revisão de segurança) | ⏳ |
+
+Ideias avaliadas para o futuro (outras corretoras, notificações no iPhone, outras fontes de dados): [docs/avaliacao-corretoras-e-ideias.md](docs/avaliacao-corretoras-e-ideias.md).
+
+## Manual de utilização
+
+Endereço: https://somdaniel-ai.github.io/radar-dividendos/ — funciona no browser e pode ser [instalada no iPhone](#instalar-no-iphone) ou [no PC](#instalar-no-pc-chrome-ou-edge). Na primeira abertura descarrega os dados de todas as ações (uma barra mostra o progresso); depois fica tudo guardado e abre mais depressa, mesmo sem internet.
+
+### 1. Encontrar ações interessantes (Radar)
+
+1. O **Radar** mostra as ações que pagaram dividendos nos últimos 24 meses, das melhores para as piores **pontuações** (0–100).
+2. Cada ação tem um **nível de cor** (6 = dourado escuro, o mais consistente; 1 = pagamentos irregulares) e o **yield líquido** (o que rende por ano, já sem impostos, ao preço de hoje).
+3. Use a **pesquisa** (nome ou símbolo), os separadores (Empresas, REIT, BDC, Fundos fechados, ETF) e os **filtros**: por exemplo "só abaixo do preço justo" e "esconder armadilhas".
+4. ⚠️ **Armadilha** quer dizer: yield alto demais, payout acima de 100%, preço a cair muito ou dividendo atrasado. Não quer dizer que a ação seja má, mas pede mais cuidado.
+5. Toque na ☆ para juntar uma ação aos **Favoritos**.
+
+### 2. Estudar uma ação
+
+Toque no nome de uma ação para abrir a sua página:
+- **"Hoje rende X%, quando costuma render Y%"**: se X for maior do que Y, a ação está mais barata do que o costume.
+- **Dois preços justos:** o do seu yield alvo (por defeito 6%) e o histórico (o yield habitual da própria ação nos últimos 5 anos).
+- **Gráfico dos dividendos:** azul = normais, laranja = extraordinários, verde = aumentos, vermelho = cortes. Toque num ponto para ver a data e o valor.
+- **❓ Possíveis extraordinários:** pagamentos que parecem especiais. Pode confirmar ou rejeitar nas Definições.
+- **As minhas notas:** um espaço para escrever o que quiser sobre a ação.
+- O link **"← Voltar a…"** leva de volta à página de onde veio, no mesmo sítio.
+
+### 3. Acompanhar a carteira
+
+1. Na XTB (xStation): **Histórico da conta** → exportar para Excel, com o período todo.
+2. Na app: **Carteira** → **Importar extrato da XTB** → escolher o ficheiro → ver a pré-visualização → confirmar. O ficheiro é lido só no seu aparelho ([mais pormenores](#importar-o-extrato-da-xtb)).
+3. A Carteira mostra as posições, o ganho ou perda, os **dividendos recebidos** comparados com o previsto e a **diversificação** (setor, país, moeda).
+4. Se aparecer um aviso de **retenção a mais** (por exemplo 30% nos EUA em vez de 15%), confirme se entregou o formulário W-8BEN.
+5. Também pode juntar compras à mão. Para atualizar, importe outra vez um extrato mais recente: nada fica a dobrar.
+
+### 4. Planear (Simular)
+
+- **Simulador → Cada ação:** com X €, quantas ações compraria e quanto receberia por mês.
+- **Simulador → Distribuição:** reparta um valor por várias ações (em %) e veja o rendimento e o peso por setor e país. Guarde como **cenário**.
+- **Meta de rendimento:** "quero X € por mês". A app propõe uma carteira dentro dos limites que escolher (máximo por empresa, setor e país).
+- **Projeção:** como a carteira pode crescer ao longo dos anos, com entradas mensais e reinvestimento dos dividendos.
+
+### 5. Datas e alertas
+
+- **Calendário:** datas ex-dividendo e de pagamento das ações da carteira e dos favoritos. Para receber um dividendo, é preciso ter a ação **antes** da data ex-dividendo.
+- **Alertas** (só com conta): uma mensagem por dia no Telegram com novas datas, aumentos ou cortes, atrasos e preços atrativos. Escolhe-se tudo em Definições → Alertas.
+- **⟳** (só com conta): atualiza os preços na hora ou lança uma atualização completa ([mais pormenores](#atualizar-agora-)).
+
+### 6. Ajustar à sua maneira (Definições)
+
+- **Impostos:** taxa simples (30%) ou modo avançado por país. **Confirme as taxas por si.**
+- **Pesos da pontuação, yield alvo, limites das armadilhas, colunas do Radar e tema claro ou escuro.** As alterações recalculam tudo na hora. O botão "Repor valores por defeito" desfaz tudo.
+- **Cópia de segurança:** o botão **Exportar cópia** descarrega um ficheiro com os favoritos, as notas, a carteira, as definições, as decisões e os cenários. **Importar cópia…** mostra o que o ficheiro tem e, se confirmar, põe tudo como estava nele (o que não estiver no ficheiro é apagado). Faça uma cópia de vez em quando se usar a app sem conta: limpar os dados do browser apaga tudo.
+
+### 7. Com conta ou sem conta
+
+- **Sem conta** pode usar tudo, exceto os alertas e o ⟳. Os seus dados ficam **só nesse aparelho**: ninguém, nem o dono do site, os vê.
+- **A conta** (botão **Entrar**, com o GitHub) serve para ter tudo igual no PC e no iPhone. Neste site, só o dono pode entrar. Quem quiser conta e alertas pode ter [uma cópia própria](#ter-uma-cópia-própria), gratuita.
+
+### Perguntas frequentes
+
+- **Os dados são de quando?** Atualizam-se todas as noites. A hora está na página **Sobre**. Se aparecer "desatualizado" numa ação, o Yahoo não a atualizou nessa noite.
+- **Apareceu um aviso vermelho no topo.** A atualização noturna falhou 3 noites seguidas. A página **Sobre** explica o que fazer.
+- **Um dividendo parece errado.** Pode ser um extraordinário que o Yahoo juntou ao normal. Veja a lista de possíveis extraordinários nas Definições.
+- **Isto é aconselhamento?** Não. **Ferramenta de apoio pessoal. Não constitui aconselhamento financeiro nem fiscal.**
+
+## Ter uma cópia própria
+
+Para quem quer a **sua** versão da app: com a sua conta, os seus alertas no Telegram e o botão ⟳. **Tudo é gratuito** e não é preciso saber programar, mas conte com cerca de 1 hora e alguma paciência com os menus em inglês.
+
+O que vai ter:
+- um site seu (`https://<utilizador>.github.io/<repositório>/`) com o radar atualizado todas as noites;
+- os seus dados pessoais **só no seu aparelho** ou na **sua** conta. O site publica apenas dados públicos das ações.
+
+> **Regra de ouro:** o repositório é público. Chaves secretas, tokens e palavras-passe vão **só** para os "Secrets" do GitHub ou do Supabase, nunca para ficheiros. A única chave que vai para o `config.json` é a **chave publicável** (`sb_publishable_…`), feita para ser pública.
+
+### Passo 1 — A app (obrigatório, ~15 minutos)
+
+1. Crie uma conta gratuita em https://github.com.
+2. Abra https://github.com/somdaniel-ai/radar-dividendos e carregue em **Fork** → **Create fork**.
+3. No **seu** repositório: **Settings** → **Pages** → em "Build and deployment", **Source** = **GitHub Actions**.
+4. Separador **Actions** → carregue em **"I understand my workflows, go ahead and enable them"**.
+5. Abra o ficheiro `config.json` e carregue no lápis (✏️ "Edit this file"). Mude:
+   - `site` → `https://<o seu utilizador>.github.io/<nome do repositório>/` (com a barra no fim);
+   - `repositorio` → `<o seu utilizador>/<nome do repositório>`;
+   - `supabase_url` e `supabase_chave_publica` → `""` (vazio), por agora.
+
+   Carregue em **Commit changes**. Isto lança a primeira publicação (separador **Actions** → **Publicar app**; demora cerca de 30 minutos).
+6. Abra o seu site. Na primeira noite aparecem as primeiras ações. O universo completo (milhares de instrumentos) vai sendo verificado ao longo de **algumas noites**. Para acelerar: **Actions** → **Publicar app** → **Run workflow** (180 minutos de dados de cada vez).
+
+Sem conta, a app funciona toda (Radar, Simulador, Carteira, favoritos, notas). Os dados ficam no aparelho: use a **cópia de segurança** das Definições.
+
+A lista manual de ações (`pipeline/universo/universo_xtb.csv`) é a do dono original. Pode editá-la à vontade: ver [Lista de ações e símbolos](#lista-de-ações-e-símbolos).
+
+### Passo 2 — A conta (opcional, ~30 minutos)
+
+Serve para ter tudo igual no PC e no telemóvel, e é precisa para os alertas e o ⟳.
+
+1. Crie uma conta gratuita em https://supabase.com → **New project**. Região **Europe (Ireland)**. Guarde a palavra-passe da base de dados num gestor de palavras-passe: a app não a usa.
+2. No projeto: **SQL Editor** → **New query**. Cole o conteúdo de cada ficheiro de `supabase/migracoes/`, **por ordem** (`0001`, `0002`, `0003`, `0004`), e carregue em **Run** em cada um.
+3. Login com o GitHub. No GitHub: foto → **Settings** → **Developer settings** → **OAuth Apps** → **New OAuth App**:
+   - Homepage URL = o seu site;
+   - Authorization callback URL = `https://<id do projeto>.supabase.co/auth/v1/callback`.
+
+   Depois **Generate a new client secret**.
+4. No Supabase: **Authentication** → **Sign In / Providers** → **GitHub** → ligar. Cole o *Client ID* e o *Client secret* **diretamente aí** (não os guarde em mais lado nenhum).
+5. **Authentication** → **URL Configuration**: *Site URL* = o seu site; em *Redirect URLs* junte também o seu site.
+6. **Project Settings** → **API Keys**: copie o *Project URL* e a **Publishable key** (`sb_publishable_…`) para `supabase_url` e `supabase_chave_publica` no `config.json` → **Commit changes**. **Nunca** a *Secret key*.
+7. Quando a publicação terminar: na app, **Definições** → **Entrar com GitHub**. O primeiro login cria a sua conta.
+8. Feche a porta a outras pessoas: **Authentication** → **Sign In / Providers** → desligue **"Allow new users to sign up"**. A partir daí, só a sua conta existe.
+
+### Passo 3 — Alertas no Telegram (opcional, precisa do passo 2)
+
+1. Supabase → **SQL Editor**: `select privado.nova_chave_motor();` → **Run**. Copie o resultado e, no GitHub, crie um segredo:
+   - vá a **Settings** → **Secrets and variables** → **Actions** → **New repository secret**;
+   - nome `SUPABASE_CHAVE_MOTOR`, valor = o que copiou.
+
+   Esta chave também faz o motor ler as suas decisões sobre extraordinários.
+2. No Telegram, fale com **@BotFather** → `/newbot` → escolha um nome. Ele dá um **token**: guarde-o no segredo `TELEGRAM_TOKEN`.
+3. Envie uma mensagem qualquer ao seu bot. Depois abra `https://api.telegram.org/bot<TOKEN>/getUpdates` e copie o número em `"chat":{"id": …}` para o segredo `TELEGRAM_CHAT_ID`. Depois apague essa página do histórico do browser, porque o endereço tem o token.
+4. **Actions** → **Enviar alertas** → **Run workflow** → modo **teste**. Deve chegar uma mensagem ao Telegram.
+5. Na app, em **Definições** → **Alertas**, escolha o que quer receber e a hora.
+
+### Passo 4 — Botão ⟳ "Atualizar agora" (opcional, precisa do passo 2)
+
+1. Em `supabase/funcoes/precos/index.ts` e `supabase/funcoes/atualizar/index.ts`, mude as linhas do topo:
+   - `ORIGEM` → `https://<o seu utilizador>.github.io`;
+   - `SUPABASE_URL` → o seu *Project URL*;
+   - `REPO` → `<utilizador>/<repositório>` (só em `atualizar`).
+2. Instale as duas funções pelo painel do Supabase, como explicado em [Atualizar agora (⟳)](#atualizar-agora-).
+3. Nos segredos das Edge Functions (**Edge Functions** → **Secrets**), crie:
+   - `DONO_ID` = o seu *User UID* (**Authentication** → **Users**);
+   - `GITHUB_TOKEN_ATUALIZAR` = um token criado como em [Renovar o token do GitHub](#renovar-o-token-do-github-uma-vez-por-ano), mas para o seu repositório.
+
+### Receber as melhorias do original
+
+No seu repositório, o botão **Sync fork** → **Update branch** traz as novidades. Se o GitHub avisar de um conflito no `config.json`, mantenha a **sua** versão.
+
+### Custos e limites
+
+- **GitHub Actions e Pages:** gratuitos em repositórios públicos.
+- **Supabase (plano gratuito):** pausa projetos parados uma semana, mas a atualização noturna "acorda-o" todas as noites.
+- **Telegram:** gratuito.
+- **Sem cartão de crédito em lado nenhum.**
 
 ## Estrutura das pastas
 
@@ -48,7 +190,7 @@ Aplicação pessoal para analisar ações e ETFs de dividendos disponíveis na X
 | **Calendário** 📅 | Datas ex-dividendo e de pagamento das ações da carteira e dos favoritos, em **lista** (próximos 12 meses, com o total previsto de cada mês) ou **mês a mês** (grelha, com os dividendos já recebidos). **✓ confirmada** = anunciada pela empresa; **≈ estimada** = última data + frequência habitual (o pagamento estimado usa o atraso habitual entre a data ex e o pagamento). Na carteira mostra quanto vai receber (líquido); nos favoritos, o dividendo por ação. Lembrete: para receber, é preciso ter a ação **antes** da data ex-dividendo. No telemóvel, o "Sobre" passou para o rodapé. |
 | **Alertas** 🔔 | Novidades das ações da carteira e dos favoritos, procuradas todas as noites: 📅 nova data ex-dividendo (com a data limite para comprar), ⏳ véspera da data ex (último dia útil para comprar), 📈📉 aumento ou corte do dividendo, ⏰ pagamento atrasado, 💚 preço abaixo do preço justo e 🔥 yield líquido acima do limite (⚠️ se tiver sinais de armadilha), e ⚠️ falha da atualização noturna. Chegam numa só mensagem do **Telegram** por dia, à hora escolhida (por defeito 08:30 de Lisboa), e ficam na página 🔔 (com sessão iniciada), onde se marcam como lidos. Tudo se escolhe nas Definições → Alertas: cada tipo para a carteira e/ou favoritos, hora, limite do yield, valores em € (com a moeda original entre parênteses). O mesmo alerta nunca chega duas vezes. |
 | **Simular** 🧮 | **Simulador** — *Cada ação*: com X € (por defeito o valor das Definições), quantas ações compraria em cada ação do Radar (frações permitidas) e quanto receberia por mês e por ano, bruto e líquido; separadores por categoria, ⭐ Favoritos e 💼 Carteira. *Distribuição*: várias ações com percentagens (têm de somar 100%), com o nível, yield, pontos, setor, país/moeda, ⚠️ armadilhas, ✓ abaixo do preço justo e 💼 quanto já tem investido em cada uma; resumo em % por setor, categoria, país, moeda e nível; botões "Partes iguais" e "Adicionar todos os favoritos"; **cenários** guardados com nome (no aparelho e na conta). **Meta de rendimento** — "quero X € por mês líquidos": escolhe as melhores pontuações respeitando os **limites**, que se mudam com barras deslizantes na própria página (máximo por empresa, por setor e por país, nível mínimo) e interruptores (excluir armadilhas, só favoritos); a proposta e o capital necessário mudam logo, e ao largar a barra o valor fica gravado nas Definições (os dois sítios mostram sempre o mesmo e sincronizam com a conta). Mostra a distribuição por setor e por país, que pode abrir no Simulador. **Projeção** — a partir da carteira, de um cenário guardado ou de valores à mão: entrada mensal, anos, reinvestir os dividendos (sim/não), crescimento do dividendo (histórico dos últimos 5 anos das suas ações, pesado pelo valor e limitado a ±15%, ou manual) e do preço (manual); gráficos do valor e do rendimento mensal ano a ano e a tabela com os mesmos números. Se o yield de partida passar de 10%, aparece um aviso (yields altos vêm muitas vezes com descidas do preço e cortes) e o botão **Ver cenário prudente** (preço e dividendo a descer 3% por ano), com "Voltar aos valores anteriores". Em todo o Simulador, o símbolo e o nome de cada ação abrem a página dela; ao voltar para trás fica tudo como estava (separador, filtros, pesquisa, ordenação, distribuição e a posição na página). Não é aconselhamento financeiro. |
-| **Definições** | Cartão **Conta** (entrar com o GitHub e estado da sincronização). Todos os parâmetros ⚙️. As alterações recalculam o radar na hora. Botão "Repor valores por defeito". **Colunas do Radar** (as mesmas do botão Colunas). Cartão **Universo**: quantos instrumentos o motor acompanha e um espaço para colar ou importar uma lista de símbolos (ex.: da XTB) — mostra o estado de cada um, junta-os aos favoritos e copia os que faltam. |
+| **Definições** | Cartão **Conta** (entrar com o GitHub e estado da sincronização; para os visitantes, explica que a conta é só do dono). Cartão **Cópia de segurança** (exportar e importar um ficheiro com os dados pessoais). Todos os parâmetros ⚙️. As alterações recalculam o radar na hora. Botão "Repor valores por defeito". **Colunas do Radar** (as mesmas do botão Colunas). Cartão **Universo**: quantos instrumentos o motor acompanha e um espaço para colar ou importar uma lista de símbolos (ex.: da XTB) — mostra o estado de cada um, junta-os aos favoritos e copia os que faltam. |
 | **Sobre** | Aviso legal, explicação dos cálculos, legenda das cores e estado da última atualização. |
 
 ### Atualizar agora (⟳)
@@ -134,7 +276,9 @@ Abra o endereço que aparece (normalmente http://localhost:5173/radar-dividendos
 |---|---|
 | `npm test` | Testes da app, incluindo o teste de paridade: confirma que as fórmulas da app dão os mesmos resultados que o pipeline, para 33 ações reais e 5 conjuntos de Definições |
 | `npm run build` | Constrói a versão final da app na pasta `app/dist` |
-| `npm run verificar` | Depois do `build`: abre a app num **browser a sério** (o Edge do PC, ou o Chrome no GitHub) e confirma que todas as páginas abrem sem erros, que a tabela do Radar cabe em ecrãs de 1366 e 1920 px sem scroll para o lado e que os títulos ficam presos. Guarda capturas de ecrã em `app/verificacao/` (não vai para o Git). |
+| `npm run verificar` | Depois do `build`: abre a app num **browser a sério** (o Edge do PC, ou o Chrome no GitHub) e confirma que todas as páginas abrem sem erros, que a tabela do Radar cabe em ecrãs de 1366 e 1920 px sem scroll para o lado, que os títulos ficam presos e que a primeira abertura mostra a barra de progresso. Guarda capturas de ecrã em `app/verificacao/` (não vai para o Git). Para correr só algumas verificações: `VERIFICAR_SO=nome1,nome2`. |
+| `npm run acessibilidade` | Depois do `build`: verifica as regras de acessibilidade WCAG 2.2 A/AA (contraste, nomes dos campos, teclado, leitores de ecrã) em 12 páginas, no PC e no telemóvel, em modo claro e escuro. Também corre no GitHub antes de publicar. |
+| `npm run rapidez` | Depois do `build`: mede os tempos da app num "telemóvel lento" simulado (processador 4× mais lento, rede 4G lenta). Serve para comparar antes e depois de uma mudança. |
 | `npm run icones` | Volta a gerar os ícones a partir de `public/icone.svg` |
 
 ### Publicação automática

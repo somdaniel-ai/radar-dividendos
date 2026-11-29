@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import type { Sinal } from '../tipos'
+import { useProgressoRadar } from '../lib/dados'
 
 export const AVISO_LEGAL = 'Ferramenta de apoio pessoal. Não constitui aconselhamento financeiro nem fiscal.'
 
@@ -90,7 +91,24 @@ export function EtiquetaCategoria({ categoria }: { categoria: string }) {
 }
 
 export function Carregando({ texto = 'A carregar…' }: { texto?: string }) {
-  return <p className="p-6 text-center text-slate-500">{texto}</p>
+  const prog = useProgressoRadar()
+  if (!prog) return <p className="p-6 text-center text-slate-500">{texto}</p>
+  // primeira abertura: o ficheiro grande do radar ainda está a chegar (ou a ser preparado)
+  const pct = prog.total ? Math.min(100, Math.round((prog.lidos / prog.total) * 100)) : null
+  return (
+    <div className="mx-auto max-w-sm p-6 text-center text-slate-500" data-progresso-radar>
+      <p className="text-slate-700 dark:text-slate-200">
+        {prog.fim ? 'A preparar o radar…' : `A descarregar os dados das ações…${pct !== null ? ` ${pct} %` : ''}`}
+      </p>
+      <div className="mt-3 h-2 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800"
+        role="progressbar" aria-label="Progresso do carregamento" aria-valuemin={0} aria-valuemax={100}
+        aria-valuenow={prog.fim ? 100 : pct ?? undefined}>
+        <div className={`h-full rounded-full bg-sky-600 transition-[width] duration-300 ${pct === null && !prog.fim ? 'w-1/3 animate-pulse' : ''}`}
+          style={pct === null && !prog.fim ? undefined : { width: `${prog.fim ? 100 : pct}%` }} />
+      </div>
+      <p className="mt-3 text-xs">A primeira abertura demora mais. Depois os dados ficam guardados e as aberturas seguintes são mais rápidas.</p>
+    </div>
+  )
 }
 
 export function Erro({ texto }: { texto: string }) {

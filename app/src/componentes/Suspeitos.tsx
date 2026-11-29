@@ -6,6 +6,7 @@ import { lerSuspeitos, usePedido } from '../lib/dados'
 import { data, moeda, numero } from '../lib/formato'
 import type { SuspeitoLista } from '../tipos'
 import { Cartao } from './Comuns'
+import { COM_CONTA } from '../lib/config'
 
 const chave = (s: SuspeitoLista) => `${s.ticker}|${s.data}`
 
@@ -129,8 +130,10 @@ export function Suspeitos() {
         ) : (
           <p data-decisoes-conta>
             <b>Como as decisões entram nos cálculos:</b> sem sessão iniciada ficam só neste aparelho e o motor de dados não as vê.
-            {' '}<Link to="/definicoes#conta" className="font-medium underline">Entre com o GitHub</Link> para o motor as ler sozinho
-            todas as noites. Em alternativa, copie-as para as gravar à mão nos ficheiros do motor.
+            {COM_CONTA ? <>
+              {' '}<Link to="/definicoes#conta" className="font-medium underline">Entre com o GitHub</Link> para o motor as ler sozinho
+              todas as noites. Em alternativa, copie-as para as gravar à mão nos ficheiros do motor.
+            </> : ' Copie-as para as gravar à mão nos ficheiros do motor (extraordinarios.csv).'}
           </p>
         )}
         <button type="button" disabled={!nDecisoes} onClick={copiar}

@@ -6,6 +6,7 @@ import {
 } from '../lib/alertas'
 import { useApp } from '../lib/contexto'
 import { dataCurta } from '../lib/formato'
+import { COM_CONTA } from '../lib/config'
 
 const SEMANA = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado']
 
@@ -88,8 +89,9 @@ export function Alertas() {
 
       {!sessao ? (
         <Cartao>
-          <p className="text-sm">Os alertas são enviados para o Telegram do dono da app e ficam guardados na conta dele. Sem conta não há
-            alertas, mas pode ter os seus numa cópia própria da app.</p>
+          <p className="text-sm">{COM_CONTA
+            ? 'Os alertas são enviados para o Telegram do dono da app e ficam guardados na conta dele. Sem conta não há alertas, mas pode ter os seus numa cópia própria da app.'
+            : 'Esta cópia da app não tem conta configurada, por isso não há alertas. Sem conta não há alertas; o guia explica como os ligar.'}</p>
           <Link to="/definicoes#conta" className="mt-3 inline-block text-sm text-sky-700 underline dark:text-sky-400">Saber mais sobre a conta</Link>
         </Cartao>
       ) : erro ? (

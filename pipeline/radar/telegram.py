@@ -216,6 +216,11 @@ def main(argv=None) -> int:
     g.add_argument("--agora", action="store_true", help="envia já o que estiver por enviar")
     g.add_argument("--falha", metavar="URL", nargs="?", const="", help="guarda o alerta de falha da atualização")
     a = ap.parse_args(argv)
+    nomes = ("SUPABASE_CHAVE_MOTOR", "TELEGRAM_TOKEN", "TELEGRAM_CHAT_ID")
+    if not a.teste and not any(os.environ.get(n, "").strip() for n in nomes):
+        # cópia da app sem alertas configurados: não é um erro (evita um email de falha a cada hora)
+        _escrever("Alertas não configurados (sem segredos): nada a fazer.")
+        return 0
     try:
         if a.teste:
             teste()
