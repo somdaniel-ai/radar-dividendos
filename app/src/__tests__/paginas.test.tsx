@@ -20,10 +20,10 @@ const ctx: Contexto = {
   aCarregar: false, erro: null, padrao, params: padrao, acoes, hoje,
   meta: { gerado_em: `${hoje}T03:00:00+00:00`, data_referencia: hoje, tipo_atualizacao: 'completa',
     ultima_atualizacao_completa: null, total_universo: 166, total_radar: acoes.length,
-    sem_dividendos_recentes: ['MDV.US'], erros: [], aviso: '' },
+    sem_dividendos_recentes: ['MPW.US'], erros: [], aviso: '' },
   alterar: () => {}, repor: () => {}, personalizado: false,
-  favoritos: new Set(['KO.US']), alternarFavorito: () => {}, notas: { 'KO.US': 'nota' }, gravarNota: () => {},
-  tema: 'auto', setTema: () => {}, carteira: [], gravarCarteira: () => {}, naCarteira: new Set(['WU.US']),
+  favoritos: new Set(['PEP.US']), alternarFavorito: () => {}, notas: { 'PEP.US': 'nota' }, gravarNota: () => {},
+  tema: 'auto', setTema: () => {}, carteira: [], gravarCarteira: () => {}, naCarteira: new Set(['OMF.US']),
   colunas: {}, gravarColunas: () => {}, decisoes: {}, gravarDecisoes: () => {}, cenarios: {}, gravarCenario: () => {},
   sessao: null, sync: { estado: 'local', pendentes: 0 }, entrar: async () => {}, sair: async () => {}, sincronizarAgora: () => {}, precosAgora: null, atualizarPrecos: async () => ({ atualizadas: 0, pedidas: 0, falhados: [] }), dadosPessoais: () => ({ definicoes: null, favoritos: [], notas: {}, carteira: [], decisoes: {}, cenarios: {} }), importarDados: () => {},
 }
@@ -35,7 +35,7 @@ describe('páginas', () => {
   it('Radar mostra as ações e a pontuação', () => {
     const html = desenhar(<Radar />)
     expect(html).toContain('Radar')
-    expect(html).toContain('WU.US')
+    expect(html).toContain('OMF.US')
     expect(html).toContain('Fundos fechados')
   })
   it('Radar (PC): títulos fixos no topo e ação fixa à esquerda, ordenação mantém-se', () => {
@@ -66,11 +66,11 @@ describe('páginas', () => {
     globalThis.localStorage = { getItem: (k: string) => guardado[k] ?? null, setItem: () => {} } as unknown as Storage
     const original = ctx.naCarteira
     try {
-      ctx.naCarteira = new Set(['WU.US', 'XYZ.US'])
+      ctx.naCarteira = new Set(['OMF.US', 'XYZ.US'])
       const html = desenhar(<Radar />)
       const tabela = html.slice(html.indexOf('<tbody'), html.indexOf('</tbody>'))
-      expect(tabela).toContain('WU.US')
-      expect(tabela).not.toContain('KO.US')
+      expect(tabela).toContain('OMF.US')
+      expect(tabela).not.toContain('PEP.US')
       expect(html).toContain('data-carteira-fora-radar')
       expect(html).toMatch(/1 ação da sua carteira não aparece/)
     } finally {
@@ -81,7 +81,7 @@ describe('páginas', () => {
   it('Simular: cada ação (100 € por defeito) e distribuição com cenário', () => {
     const html = desenhar(<Simular />)
     expect(html).toContain('data-simulador-cada')
-    expect(html).toContain('WU.US')
+    expect(html).toContain('OMF.US')
     expect(html).toContain('+ Distribuição')
     expect(html).toMatch(/⭐ Favoritos<!-- --> · 1/)
     expect(html).toMatch(/💼 Carteira<!-- --> · 1/)
@@ -89,7 +89,7 @@ describe('páginas', () => {
     expect(meta).toContain('data-meta-rendimento')
     expect(meta).toContain('Não é aconselhamento financeiro')
     const guardado: Record<string, string> = {
-      'radar.simulador.rascunho': JSON.stringify({ id: null, nome: 'Teste', valor: 1000, linhas: [{ ticker: 'WU.US', pct: 60 }, { ticker: 'KO.US', pct: 30 }] }),
+      'radar.simulador.rascunho': JSON.stringify({ id: null, nome: 'Teste', valor: 1000, linhas: [{ ticker: 'OMF.US', pct: 60 }, { ticker: 'PEP.US', pct: 30 }] }),
     }
     const antes = globalThis.localStorage
     globalThis.localStorage = { getItem: (k: string) => guardado[k] ?? null, setItem: () => {} } as unknown as Storage
@@ -109,7 +109,7 @@ describe('páginas', () => {
       globalThis.localStorage = antes
     }
   })
-  it('Favoritos', () =>expect(desenhar(<Radar soFavoritos />)).toContain('KO.US'))
+  it('Favoritos', () =>expect(desenhar(<Radar soFavoritos />)).toContain('PEP.US'))
   it('Definições', () => {
     const html = desenhar(<Definicoes />)
     expect(html).toContain('Repor valores por defeito')
@@ -119,7 +119,7 @@ describe('páginas', () => {
 
   // ficheiros de detalhe (existem depois de correr o pipeline + "npm run dados")
   const ficheiros = import.meta.glob<AcaoDetalhe>(
-    '../../public/data/acoes/{NOS.PT,TU.US,CABO.US,GGT.US,ABDN.UK}.json', { eager: true, import: 'default' })
+    '../../public/data/acoes/{SAR.US,TRP.US,IEP.US,CLM.US,AAF.UK}.json', { eager: true, import: 'default' })
   it('há ficheiros de detalhe para testar', () => expect(Object.keys(ficheiros).length).toBe(5))
   for (const [caminho, dados] of Object.entries(ficheiros)) {
     const t = caminho.split('/').pop()!.replace('.json', '')
@@ -139,10 +139,10 @@ describe('páginas', () => {
   it('versões da mesma empresa na XTB, com a versão em EUR assinalada', () => {
     const limpo = (h: string) => h.replace(/<!-- -->/g, '')
     const html = limpo(desenhar(<VistaAcao dados={{ ...umaAcao, versoes_xtb: [
-      { ticker: 'KOF.DE', moeda: 'EUR', nome: 'Coca-Cola' }, { ticker: 'KO.US', moeda: 'USD', nome: 'Coca-Cola' }] }} />))
+      { ticker: 'PEP.DE', moeda: 'EUR', nome: 'PepsiCo' }, { ticker: 'PEP.US', moeda: 'USD', nome: 'PepsiCo' }] }} />))
     expect(html).toContain('Versões na XTB (2, a mesma empresa')
-    expect(html).toMatch(/KOF\.DE<\/b>.*Alemanha · EUR.*em euros/)
-    expect(html).toContain('KO.US</b>')
+    expect(html).toMatch(/PEP.DE<\/b>.*Alemanha · EUR.*em euros/)
+    expect(html).toContain('PEP.US</b>')
     const semEur = desenhar(<VistaAcao dados={{ ...umaAcao, versoes_xtb: [
       { ticker: 'X.US', moeda: 'USD', nome: 'X' }, { ticker: 'X.UK', moeda: 'GBP', nome: 'X' }] }} />)
     expect(semEur).toContain('Não há versão em euros')
@@ -159,10 +159,10 @@ describe('decisões sobre extraordinários', () => {
   it('gera as linhas para os ficheiros do pipeline', async () => {
     const { textoDecisoes } = await import('../componentes/Suspeitos')
     const t = textoDecisoes({
-      'NOS.PT|2023-04-19': { decisao: 'confirmar', valor_extra: 0.152, em: '2026-11-24' },
-      'ORA.FR|2025-06-03': { decisao: 'rejeitar', valor_extra: 0, em: '2026-11-24' },
+      'EDP.PT|2023-04-19': { decisao: 'confirmar', valor_extra: 0.152, em: '2026-11-24' },
+      'ENGI.FR|2025-06-03': { decisao: 'rejeitar', valor_extra: 0, em: '2026-11-24' },
     })
-    expect(t).toContain('NOS.PT,2023-04-19,0.152,"Confirmado na app em 2026-11-24"')
-    expect(t).toContain('ORA.FR,2025-06-03,"Rejeitado na app em 2026-11-24"')
+    expect(t).toContain('EDP.PT,2023-04-19,0.152,"Confirmado na app em 2026-11-24"')
+    expect(t).toContain('ENGI.FR,2025-06-03,"Rejeitado na app em 2026-11-24"')
   })
 })

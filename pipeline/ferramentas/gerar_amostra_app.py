@@ -18,6 +18,7 @@ RAIZ = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(RAIZ / "pipeline"))
 
 from radar import universo as uni  # noqa: E402
+from radar import xtb  # noqa: E402
 from radar.analisar import analisar  # noqa: E402
 from radar.cache import Cache  # noqa: E402
 from radar.fornecedores.yahoo import Yahoo  # noqa: E402
@@ -25,10 +26,10 @@ from radar.gerar import _em_portugues  # noqa: E402
 from radar.traducoes import Termos  # noqa: E402
 from radar.parametros import parametros  # noqa: E402
 
-AMOSTRA = ["CABO.US", "KO.US", "JNJ.US", "O.US", "NLY.US", "AGNC.US", "OXSQ.US", "HRZN.US", "ARCC.US",
-           "GGT.US", "CCIF.US", "CLM.US", "WU.US", "ALV.DE", "NOS.PT", "ABDN.UK", "TU.US", "ENB.US",
-           "ROG.CH", "AAD.DE", "WHR.US", "JFIN.US", "IEP.US", "MO.US", "PFE.US", "VZ.US", "BNP.FR",
-           "ENEL.IT", "WDP.BE", "SOLB.BE", "FSK.US", "GAIN.US", "DX.US"]
+AMOSTRA = ["NHTC.US", "PEP.US", "EIX.US", "ADC.US", "ABR.US", "VICI.US", "PSEC.US", "TRIN.US", "CSWC.US",
+           "ECC.US", "AGD.US", "OXLC.US", "BG.US", "MUV2.DE", "NOS.PT", "AAL.UK", "TRP.US", "RY.US",
+           "NOVN.CH", "AB9.DE", "AESI.US", "ACIC.US", "OMF.US", "ADM.US", "AES.US", "PAYX.US", "CEN.FR",
+           "ISP.IT", "GFC.FR", "AGS.BE", "OFS.US", "SAR.US", "OHI.US"]
 
 VARIANTES = {
     "padrao": {},
@@ -65,7 +66,9 @@ def main():
     cache = Cache(RAIZ / "pipeline" / "cache", f, horas_perfil=24 * 365)
     extras = uni.ler_extraordinarios()
     rejeitados = uni.ler_rejeitados()
-    itens = {i["ticker_xtb"]: i for i in uni.ler_universo()}
+    # universo completo (lista manual + lista da XTB), como na atualização
+    lista_xtb = xtb.obter_lista(RAIZ / "pipeline" / "cache" / "xtb", hoje)
+    itens = {i["ticker_xtb"]: i for i in uni.universo_completo(lista_xtb=lista_xtb)[0]}
     radar = {a["ticker"]: a for a in json.loads((RAIZ / "data" / "radar.json").read_text(encoding="utf-8"))["acoes"]}
 
     casos = []

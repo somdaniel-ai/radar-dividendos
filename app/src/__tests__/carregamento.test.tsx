@@ -28,8 +28,8 @@ const base: Contexto = {
     ultima_atualizacao_completa: null, total_universo: 166, total_radar: acoes.length,
     sem_dividendos_recentes: [], erros: [], aviso: '' },
   alterar: () => {}, repor: () => {}, personalizado: false,
-  favoritos: new Set(['KO.US']), alternarFavorito: () => {}, notas: {}, gravarNota: () => {},
-  tema: 'auto', setTema: () => {}, carteira: [], gravarCarteira: () => {}, naCarteira: new Set(['WU.US']),
+  favoritos: new Set(['PEP.US']), alternarFavorito: () => {}, notas: {}, gravarNota: () => {},
+  tema: 'auto', setTema: () => {}, carteira: [], gravarCarteira: () => {}, naCarteira: new Set(['OMF.US']),
   colunas: {}, gravarColunas: () => {}, decisoes: {}, gravarDecisoes: () => {}, cenarios: {}, gravarCenario: () => {},
   sessao: null, sync: { estado: 'local', pendentes: 0 }, entrar: async () => {}, sair: async () => {}, sincronizarAgora: () => {}, precosAgora: null, atualizarPrecos: async () => ({ atualizadas: 0, pedidas: 0, falhados: [] }), dadosPessoais: () => ({ definicoes: null, favoritos: [], notas: {}, carteira: [], decisoes: {}, cenarios: {} }), importarDados: () => {},
 }
@@ -64,8 +64,8 @@ function desenhar(ctx: Contexto, el: React.ReactNode, rota = '/') {
 
 describe('páginas: antes e depois de os dados carregarem', () => {
   const paginas: [string, React.ReactNode, string][] = [
-    ['Radar', <Radar />, 'WU.US'],
-    ['Favoritos', <Radar soFavoritos />, 'KO.US'],
+    ['Radar', <Radar />, 'OMF.US'],
+    ['Favoritos', <Radar soFavoritos />, 'PEP.US'],
     ['Definições', <Definicoes />, 'Yield alvo'],
     ['Sobre', <Sobre />, 'aconselhamento financeiro'],
   ]

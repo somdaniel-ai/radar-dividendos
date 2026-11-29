@@ -14,7 +14,7 @@ HOJE = dt.date(2026, 11, 27)  # sexta-feira
 
 def acao(**over):
     a = {
-        "ticker": "DX.US", "nome": "Dynex Capital", "moeda": "USD", "cambio_eur": 0.9, "preco": 10.0,
+        "ticker": "TWO.US", "nome": "Two Harbors", "moeda": "USD", "cambio_eur": 0.9, "preco": 10.0,
         "dividendo": {"ultimo": 0.17, "ultimo_data": "2026-10-23", "anual": 2.04},
         "imposto": {"taxa": 0.3}, "yield": {"liquido": 0.08}, "armadilhas": [],
         "preco_justo": 12.0, "preco_justo_historico": 11.0, "preco_justo_pontuacao": "historico",
@@ -30,7 +30,7 @@ def acao(**over):
 
 
 def ctx(carteira=None, favoritos=(), **escolhas):
-    return {"carteira": carteira if carteira is not None else {"DX.US": 10.0}, "favoritos": list(favoritos),
+    return {"carteira": carteira if carteira is not None else {"TWO.US": 10.0}, "favoritos": list(favoritos),
             "escolhas": al.escolhas(escolhas), "ultimo_envio": None}
 
 
@@ -48,37 +48,37 @@ def test_formatacao_pt_e_euros():
 
 def test_sem_mudancas_nao_ha_alertas():
     a = acao()
-    assert al.calcular({"DX.US": a}, {"DX.US": copy.deepcopy(a)}, ctx(), HOJE) == []
+    assert al.calcular({"TWO.US": a}, {"TWO.US": copy.deepcopy(a)}, ctx(), HOJE) == []
 
 
 def test_abaixo_do_preco_justo_so_ao_passar():
     antes = acao()
     agora = acao(abaixo_preco_justo_historico=True, preco=10.5)
-    r = al.calcular({"DX.US": agora}, {"DX.US": antes}, ctx(), HOJE)
+    r = al.calcular({"TWO.US": agora}, {"TWO.US": antes}, ctx(), HOJE)
     assert tipos(r) == ["abaixo_justo"]
-    assert r[0]["chave"] == "justo|DX.US|2026-S48"
+    assert r[0]["chave"] == "justo|TWO.US|2026-S48"
     assert "11,00 € (11,00 USD)" not in r[0]["texto"] and "9,90 € (11,00 USD)" in r[0]["texto"]
     # sem dados da noite anterior: não há alerta (não se sabe se "passou" agora)
-    assert al.calcular({"DX.US": agora}, {}, ctx(), HOJE) == []
+    assert al.calcular({"TWO.US": agora}, {}, ctx(), HOJE) == []
 
 
 def test_corte_e_aumento_do_dividendo_com_valor_a_receber():
     antes = acao()
     corte = acao(dividendo={"ultimo": 0.15, "ultimo_data": "2026-11-23"})
-    r = al.calcular({"DX.US": corte}, {"DX.US": antes}, ctx(), HOJE)
+    r = al.calcular({"TWO.US": corte}, {"TWO.US": antes}, ctx(), HOJE)
     assert tipos(r) == ["dividendo_corte"]
-    assert r[0]["chave"] == "div|DX.US|2026-11-23"
+    assert r[0]["chave"] == "div|TWO.US|2026-11-23"
     assert "Com as tuas 10 ações: ≈ 0,94 € líquidos." in r[0]["texto"]  # 0,15 × 0,9 × 10 × 0,7
     aumento = acao(dividendo={"ultimo": 0.18, "ultimo_data": "2026-11-23"})
-    assert tipos(al.calcular({"DX.US": aumento}, {"DX.US": antes}, ctx(), HOJE)) == ["dividendo_aumento"]
+    assert tipos(al.calcular({"TWO.US": aumento}, {"TWO.US": antes}, ctx(), HOJE)) == ["dividendo_aumento"]
     igual = acao(dividendo={"ultimo": 0.1705, "ultimo_data": "2026-11-23"})  # dentro de ±1%
-    assert al.calcular({"DX.US": igual}, {"DX.US": antes}, ctx(), HOJE) == []
+    assert al.calcular({"TWO.US": igual}, {"TWO.US": antes}, ctx(), HOJE) == []
 
 
 def test_sem_valores_em_euros_nao_diz_quanto_recebe():
     antes = acao()
     corte = acao(dividendo={"ultimo": 0.15, "ultimo_data": "2026-11-23"})
-    r = al.calcular({"DX.US": corte}, {"DX.US": antes}, ctx(valores_em_euros=False), HOJE)
+    r = al.calcular({"TWO.US": corte}, {"TWO.US": antes}, ctx(valores_em_euros=False), HOJE)
     assert "€" not in r[0]["texto"] and "0,1500 USD" in r[0]["texto"]
 
 
@@ -86,36 +86,36 @@ def test_atrasado_e_yield_alto_com_armadilha():
     antes = acao()
     agora = acao(pagamento={"atrasado": True}, **{"yield": {"liquido": 0.12}},
                  armadilhas=[{"codigo": "payout", "texto": "Paga mais do que lucra"}])
-    r = al.calcular({"DX.US": agora}, {"DX.US": antes}, ctx(), HOJE)
+    r = al.calcular({"TWO.US": agora}, {"TWO.US": antes}, ctx(), HOJE)
     assert tipos(r) == ["atrasado", "yield_alto"]
     y = next(i for i in r if i["tipo"] == "yield_alto")
     assert "⚠️" in y["texto"] and "Paga mais do que lucra" in y["texto"]
     # limite escolhido pelo utilizador (15%): 12% já não dispara
-    assert tipos(al.calcular({"DX.US": agora}, {"DX.US": antes}, ctx(yield_limite=0.15), HOJE)) == ["atrasado"]
+    assert tipos(al.calcular({"TWO.US": agora}, {"TWO.US": antes}, ctx(yield_limite=0.15), HOJE)) == ["atrasado"]
 
 
 def test_nova_data_ex_e_vespera():
     # data ex na segunda 30/11 → o último dia para comprar é sexta 27/11 (hoje)
     a = acao(pagamento={"proxima_ex_anunciada": "2026-11-30", "data_pagamento": "2026-12-15"})
-    r = al.calcular({"WU.US": {**a, "ticker": "WU.US"}}, {}, ctx(carteira={}, favoritos=["WU.US"]), HOJE)
+    r = al.calcular({"KHC.US": {**a, "ticker": "KHC.US"}}, {}, ctx(carteira={}, favoritos=["KHC.US"]), HOJE)
     assert tipos(r) == ["nova_ex", "vespera_ex"]
     ex = next(i for i in r if i["tipo"] == "nova_ex")
-    assert ex["chave"] == "ex|WU.US|2026-11-30"
+    assert ex["chave"] == "ex|KHC.US|2026-11-30"
     assert "compra até 27/11" in ex["texto"] and "Pagamento a 15/12" in ex["texto"]
     v = next(i for i in r if i["tipo"] == "vespera_ex")
     assert "próximo dia útil" in v["titulo"] and "último dia para comprar" in v["texto"]
     # na carteira: diz quanto vai receber
-    r2 = al.calcular({"DX.US": a}, {}, ctx(), HOJE)
+    r2 = al.calcular({"TWO.US": a}, {}, ctx(), HOJE)
     assert all("Com as tuas 10 ações" in i["texto"] for i in r2)
     # data ex já passada: nada
     passada = acao(pagamento={"proxima_ex_anunciada": "2026-11-20"})
-    assert al.calcular({"DX.US": passada}, {}, ctx(), HOJE) == []
+    assert al.calcular({"TWO.US": passada}, {}, ctx(), HOJE) == []
 
 
 def test_tipos_desligados_e_acoes_fora_da_lista():
     a = acao(pagamento={"proxima_ex_anunciada": "2026-12-10"})
     desligado = ctx(nova_ex={"carteira": False, "favoritos": True})
-    assert al.calcular({"DX.US": a}, {}, desligado, HOJE) == []
+    assert al.calcular({"TWO.US": a}, {}, desligado, HOJE) == []
     # só favoritos ligados: uma ação da carteira não conta
     assert al.calcular({"XX.US": {**a, "ticker": "XX.US"}}, {}, ctx(), HOJE) == []  # nem carteira nem favorito
 
@@ -136,9 +136,9 @@ def test_ler_contexto_e_registar_sem_mostrar_a_chave(caplog):
             self.pedidos.append((url, json))
             return self.r.pop(0)
 
-    s = Sessao([Resp(200, {"carteira": {"dx.us": 12}, "favoritos": ["agnc.us"], "alertas": {"yield_limite": 0.12}, "ultimo_envio": None})])
+    s = Sessao([Resp(200, {"carteira": {"two.us": 12}, "favoritos": ["arr.us"], "alertas": {"yield_limite": 0.12}, "ultimo_envio": None})])
     c = al.ler_contexto("k" * 64, s)
-    assert c["carteira"] == {"DX.US": 12.0} and c["favoritos"] == ["AGNC.US"]
+    assert c["carteira"] == {"TWO.US": 12.0} and c["favoritos"] == ["ARR.US"]
     assert c["escolhas"]["yield_limite"] == 0.12 and c["escolhas"]["hora_envio"] == "08:30"
     assert al.ler_contexto("k" * 64, Sessao([Resp(401, {})])) is None
     assert "k" * 64 not in caplog.text
@@ -213,11 +213,11 @@ def segredos(monkeypatch):
 
 def test_envio_diario_marca_como_enviados(segredos, capsys):
     rede = Rede({"alertas": {}, "ultimo_envio": None, "carteira": {}, "favoritos": []},
-                [{"id": "ex|DX.US|2026-12-23", "tipo": "nova_ex", "ticker": "DX.US", "titulo": "DX.US — data ex", "texto": "x"}])
+                [{"id": "ex|TWO.US|2026-12-23", "tipo": "nova_ex", "ticker": "TWO.US", "titulo": "TWO.US — data ex", "texto": "x"}])
     assert tg.diario(dt.datetime(2026, 11, 27, 8, 31, tzinfo=LIS), abrir=rede) == 1
-    assert len(rede.enviadas) == 1 and rede.marcados == ["ex|DX.US|2026-12-23"]
+    assert len(rede.enviadas) == 1 and rede.marcados == ["ex|TWO.US|2026-12-23"]
     saida = capsys.readouterr().out
-    assert "SEGREDO" not in saida and "DX.US" not in saida and "999" not in saida
+    assert "SEGREDO" not in saida and "TWO.US" not in saida and "999" not in saida
     # antes da hora: nada
     rede2 = Rede(rede.ctx, rede.pendentes)
     assert tg.diario(dt.datetime(2026, 11, 27, 7, 30, tzinfo=LIS), abrir=rede2) == 0 and not rede2.enviadas
@@ -265,10 +265,10 @@ def test_sem_segredos(monkeypatch):
 def test_filtro_do_registo_esconde_os_simbolos():
     import logging
     from radar.gerar import OcultarNoRegisto
-    f = OcultarNoRegisto({"DX.US", "DX", "O"})
-    r = logging.LogRecord("x", logging.INFO, "", 0, "[%s/%s] %s (%s) ok; DX.DE e O.US ficam; O tempo; fim DX.", (1, 9, "DX.US", "DX"), None)
+    f = OcultarNoRegisto({"TWO.US", "TWO", "O"})
+    r = logging.LogRecord("x", logging.INFO, "", 0, "[%s/%s] %s (%s) ok; TWO.DE e ADC.US ficam; O tempo; fim TWO.", (1, 9, "TWO.US", "TWO"), None)
     f.filter(r)
-    assert r.getMessage() == "[1/9] ••• (•••) ok; DX.DE e O.US ficam; ••• tempo; fim •••."
+    assert r.getMessage() == "[1/9] ••• (•••) ok; TWO.DE e ADC.US ficam; ••• tempo; fim •••."
 
 
 def test_frente_camuflada_mistura_iscos():

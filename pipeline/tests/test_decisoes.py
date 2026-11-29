@@ -35,9 +35,9 @@ def test_sem_chave_nao_pede_nada():
 
 
 def test_le_so_a_funcao_com_a_chave_publicavel():
-    s = Sessao(Resposta(200, [{"ticker": "nos.pt", "data": "2026-05-06", "decisao": "confirmar", "valor_extra": "0.1"}]))
+    s = Sessao(Resposta(200, [{"ticker": "edp.pt", "data": "2026-05-06", "decisao": "confirmar", "valor_extra": "0.1"}]))
     linhas = dec.ler_da_conta("x" * 64, sessao=s)
-    assert linhas == [{"ticker": "NOS.PT", "data": "2026-05-06", "decisao": "confirmar", "valor_extra": 0.1}]
+    assert linhas == [{"ticker": "EDP.PT", "data": "2026-05-06", "decisao": "confirmar", "valor_extra": 0.1}]
     url, k = s.pedidos[0]
     assert url.endswith("/rest/v1/rpc/decisoes_motor")
     assert k["headers"]["apikey"].startswith("sb_publishable_")
@@ -52,17 +52,17 @@ def test_erros_nao_param_o_motor_nem_mostram_a_chave(caplog):
 
 
 def test_juntar_a_conta_ganha():
-    extras = {"NOS.PT": {"2023-04-19": 0.152, "2025-04-22": 0.05}}
-    rej = {"KO.US": ["2024-01-01"]}
+    extras = {"EDP.PT": {"2023-04-19": 0.152, "2025-04-22": 0.05}}
+    rej = {"PEP.US": ["2024-01-01"]}
     conta = [
-        {"ticker": "NOS.PT", "data": "2025-04-22", "decisao": "rejeitar", "valor_extra": 0},
-        {"ticker": "KO.US", "data": "2024-01-01", "decisao": "confirmar", "valor_extra": 0.2},
-        {"ticker": "TU.US", "data": "2026-03-01", "decisao": "rejeitar", "valor_extra": 0},
+        {"ticker": "EDP.PT", "data": "2025-04-22", "decisao": "rejeitar", "valor_extra": 0},
+        {"ticker": "PEP.US", "data": "2024-01-01", "decisao": "confirmar", "valor_extra": 0.2},
+        {"ticker": "RCI.US", "data": "2026-03-01", "decisao": "rejeitar", "valor_extra": 0},
     ]
     e, r = dec.juntar(extras, rej, conta)
-    assert e == {"NOS.PT": {"2023-04-19": 0.152}, "KO.US": {"2024-01-01": 0.2}}
-    assert r == {"KO.US": [], "NOS.PT": ["2025-04-22"], "TU.US": ["2026-03-01"]}
-    assert extras == {"NOS.PT": {"2023-04-19": 0.152, "2025-04-22": 0.05}}  # o original não muda
+    assert e == {"EDP.PT": {"2023-04-19": 0.152}, "PEP.US": {"2024-01-01": 0.2}}
+    assert r == {"PEP.US": [], "EDP.PT": ["2025-04-22"], "RCI.US": ["2026-03-01"]}
+    assert extras == {"EDP.PT": {"2023-04-19": 0.152, "2025-04-22": 0.05}}  # o original não muda
     assert dec.juntar(extras, rej, None) == (extras, rej)
 
 

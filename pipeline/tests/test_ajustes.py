@@ -19,7 +19,7 @@ P = parametros()
     ("ACAO", "EQUITY", "Asset Management", "Ares Capital is a business development company, a closed-end fund",
      "Ares", "BDC"),
     ("ACAO", "EQUITY", "REIT - Retail", "Realty Income ...", "Realty Income", "REIT"),
-    ("ACAO", "EQUITY", "Beverages", "The Coca-Cola Company manufactures...", "Coca-Cola", "EMPRESA"),
+    ("ACAO", "EQUITY", "Beverages", "The PepsiCo Company manufactures...", "PepsiCo", "EMPRESA"),
     ("ACAO", "EQUITY", None, None, "abrdn Global Dynamic Dividend Fund", "CEF"),
     ("FUNDO", "EQUITY", "Asset Management", "", "Carlyle Credit Income Fund", "CEF"),
     ("ACAO", "ETF", None, "", "Vanguard High Dividend", "ETF"),
@@ -79,8 +79,8 @@ def test_nos_com_extras_manuais_sem_corte():
            "2025-04-22": 0.4, "2026-05-06": 0.45}
     div = pd.Series(list(pag.values()), index=pd.to_datetime(list(pag)))
     extras = {"2023-04-19": 0.152, "2025-04-22": 0.05, "2026-05-06": 0.10}
-    perfil = {"nome": "NOS", "moeda": "EUR", "pais": "Portugal", "preco": 5.6}
-    base = {"ticker_xtb": "NOS.PT", "ticker_yahoo": "NOS.LS", "tipo": "ACAO"}
+    perfil = {"nome": "EDP", "moeda": "EUR", "pais": "Portugal", "preco": 5.6}
+    base = {"ticker_xtb": "EDP.PT", "ticker_yahoo": "EDP.LS", "tipo": "ACAO"}
     sem = analisar(base, _precos(), div, perfil, 1.0, hoje, P)["resumo"]
     com = analisar(base, _precos(), div, perfil, 1.0, hoje, P, extras)
     r = com["resumo"]
@@ -110,17 +110,17 @@ def test_cef_tem_aviso_e_categoria():
 def test_canadiana_avaliada_pela_cotacao_da_xtb():
     hoje = dt.date(2026, 11, 24)
     div = pd.Series(0.188, index=pd.date_range("2015-03-10", "2026-09-10", freq="QS-MAR") + pd.Timedelta(days=9))
-    perfil = {"nome": "Telus", "moeda": "CAD", "pais": "Canada", "preco": 15.09}
-    base = {"ticker_xtb": "TU.US", "ticker_yahoo": "T.TO", "tipo": "ACAO"}
-    cot = {"simbolo": "TU", "preco": 10.50, "moeda": "USD", "variacao_dia": 0.01, "cambio_eur": 0.91}
+    perfil = {"nome": "Rogers", "moeda": "CAD", "pais": "Canada", "preco": 15.09}
+    base = {"ticker_xtb": "RCI.US", "ticker_yahoo": "RCI-B.TO", "tipo": "ACAO"}
+    cot = {"simbolo": "RCI", "preco": 10.50, "moeda": "USD", "variacao_dia": 0.01, "cambio_eur": 0.91}
     r = analisar(base, _precos(), div, perfil, 0.637, hoje, P, None, cot)["resumo"]
     # rendimento com os dados de Toronto (CAD/CAD)
     assert r["moeda"] == "CAD"
     assert r["yield"]["bruto"] == pytest.approx(0.188 * 4 / 15.09, rel=1e-4)  # JSON guarda 6 casas
-    # valor da posição na carteira com a cotação da XTB (TU.US em USD)
-    assert r["cotacao_xtb"]["simbolo"] == "TU" and r["cotacao_xtb"]["moeda"] == "USD"
+    # valor da posição na carteira com a cotação da XTB (RCI.US em USD)
+    assert r["cotacao_xtb"]["simbolo"] == "RCI" and r["cotacao_xtb"]["moeda"] == "USD"
     assert r["cotacao_xtb"]["preco_eur"] == pytest.approx(10.50 * 0.91)
     # sem cotação própria, a cotação XTB é a principal
-    r2 = analisar({**base, "ticker_yahoo": "TU"}, _precos(), div, {**perfil, "moeda": "USD", "preco": 10.5},
+    r2 = analisar({**base, "ticker_yahoo": "RCI"}, _precos(), div, {**perfil, "moeda": "USD", "preco": 10.5},
                   0.91, hoje, P)["resumo"]
-    assert r2["cotacao_xtb"]["simbolo"] == "TU" and r2["cotacao_xtb"]["preco_eur"] == pytest.approx(10.5 * 0.91)
+    assert r2["cotacao_xtb"]["simbolo"] == "RCI" and r2["cotacao_xtb"]["preco_eur"] == pytest.approx(10.5 * 0.91)

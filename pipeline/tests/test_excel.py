@@ -21,10 +21,10 @@ USD_EUR = 0.9136  # folha "Valor Moedas"
 # ticker, preço USD, último dividendo, pagamentos/ano, data último (série Excel),
 # mín 52s, máx 52s, % Ano DY (Excel), Preço Justo EUR (Excel), 52 Semanas % (Excel), Dias p/ pagamento (Excel)
 CASOS = [
-    ("CABO", 2.01, 2.95, 4, 45706, 1.95, 137.995, 587.06467661691556, 179.6746666666667, 4.4103054136498824e-4, 555),
-    ("OXSQ", 0.6005, 0.035, 12, 46281, 0.4859, 1.98, 69.941715237302262, 6.3952000000000009, 7.6701693327086568e-2, 39),
-    ("NHTC", 0.6455, 0.1, 4, 46154, 0.6225, 4, 61.967467079783113, 6.0906666666666665, 6.8097705403404622e-3, 104),
-    ("CCIF", 1.45, 0.06, 12, 46283, 1.27, 5.33, 49.65517241379311, 10.963199999999999, 4.4334975369458109e-2, 37),
+    ("WHR", 25.87, 0.9, 4, 46080, 24.665, 94.82, 13.915732508697335, 54.816, 0.01717625258356499, 181),
+    ("PSEC", 1.35, 0.035, 12, 46293, 1.22, 3.125, 31.111111111111114, 6.395200000000001, 0.06824146981627302, 27),
+    ("EIX", 62.42, 0.878, 4, 46210, 51.1, 81.62, 5.6264017942967, 53.47605333333333, 0.3709043250327654, 48),
+    ("AGD", 10.57, 0.12, 12, 46287, 10.03, 12.89, 13.623462630085147, 21.926399999999997, 0.18881118881118905, 33),
 ]
 
 
@@ -43,10 +43,10 @@ def test_igual_ao_excel(t, preco, div, freq, ult, mn, mx, dy, justo, pos52, dias
     assert prox["dias_para_pagamento"] == -dias
 
 
-def test_cabo_marcada_como_suspensa():
-    # CABO: último dividendo em 18/02/2025, trimestral → esperado em 05/2025: 555 dias de atraso
+def test_whr_marcada_como_suspensa():
+    # WHR: último dividendo em 27/02/2026, trimestral → 181 dias de atraso no Excel
     p = {"modo_atraso": "dias", "dias_atraso": 30, "percentagem_atraso": 0.5}
-    assert pagamentos.esta_atrasado(-555, 91, p)
+    assert pagamentos.esta_atrasado(-181, 91, p)
 
 
 def test_imposto_simples_como_excel():

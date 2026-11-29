@@ -95,13 +95,13 @@ O que vai ter:
 1. Crie uma conta gratuita em https://github.com.
 2. Abra https://github.com/somdaniel-ai/radar-dividendos e carregue em **Fork** → **Create fork**.
 3. No **seu** repositório: **Settings** → **Pages** → em "Build and deployment", **Source** = **GitHub Actions**.
-4. Separador **Actions** → carregue em **"I understand my workflows, go ahead and enable them"**.
-5. Abra o ficheiro `config.json` e carregue no lápis (✏️ "Edit this file"). Mude:
+4. **Antes de ligar as tarefas automáticas**, abra o ficheiro `config.json` e carregue no lápis (✏️ "Edit this file"). Mude:
    - `site` → `https://<o seu utilizador>.github.io/<nome do repositório>/` (com a barra no fim);
    - `repositorio` → `<o seu utilizador>/<nome do repositório>`;
-   - `supabase_url` e `supabase_chave_publica` → `""` (vazio), por agora.
+   - `supabase_url` e `supabase_chave_publica` → `""` (vazio), por agora. Assim a sua cópia nunca fica ligada à conta do dono original.
 
-   Carregue em **Commit changes**. Isto lança a primeira publicação (separador **Actions** → **Publicar app**; demora cerca de 30 minutos).
+   Carregue em **Commit changes**.
+5. Só agora: separador **Actions** → carregue em **"I understand my workflows, go ahead and enable them"**. Depois **Publicar app** → **Run workflow** → **Run workflow**. É a primeira publicação (demora cerca de 30 minutos).
 6. Abra o seu site. Na primeira noite aparecem as primeiras ações. O universo completo (milhares de instrumentos) vai sendo verificado ao longo de **algumas noites**. Para acelerar: **Actions** → **Publicar app** → **Run workflow** (180 minutos de dados de cada vez).
 
 Sem conta, a app funciona toda (Radar, Simulador, Carteira, favoritos, notas). Os dados ficam no aparelho: use a **cópia de segurança** das Definições.

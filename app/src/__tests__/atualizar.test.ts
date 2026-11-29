@@ -12,9 +12,9 @@ const acao = (over: Partial<Acao>): Acao => ({
 const p: PrecosAgora = {
   em: '2026-11-26T15:00:00Z',
   precos: {
-    KO: { preco: 100, moeda: 'USD', anterior: 80, hora: null },
-    'VOD.L': { preco: 200, moeda: 'GBp', anterior: 200, hora: null },
-    'TU': { preco: 15, moeda: 'USD', anterior: null, hora: null },
+    PEP: { preco: 100, moeda: 'USD', anterior: 80, hora: null },
+    'BP.L': { preco: 200, moeda: 'GBp', anterior: 200, hora: null },
+    'RCI': { preco: 15, moeda: 'USD', anterior: null, hora: null },
     'EURUSD=X': { preco: 1.25, moeda: 'USD', anterior: null, hora: null },
     'EURGBP=X': { preco: 0.8, moeda: 'GBP', anterior: null, hora: null },
   },
@@ -23,12 +23,12 @@ const p: PrecosAgora = {
 describe('Atualizar preços', () => {
   it('pede as ações, a linha da XTB quando é outra e os câmbios (sem EUR)', () => {
     const s = simbolosPara([
-      acao({ ticker_yahoo: 'KO', moeda: 'USD' }),
-      acao({ ticker_yahoo: 'T.TO', moeda: 'CAD', cotacao_xtb: { simbolo: 'TU', moeda: 'USD', preco: 1, variacao_dia: 0, cambio_eur: 1, preco_eur: 1 } }),
-      acao({ ticker_yahoo: 'VOD.L', moeda: 'GBp', cotacao_xtb: { simbolo: 'VOD.L', moeda: 'GBp', preco: 1, variacao_dia: 0, cambio_eur: 1, preco_eur: 1 } }),
-      acao({ ticker_yahoo: 'SAP.DE', moeda: 'EUR' }),
+      acao({ ticker_yahoo: 'PEP', moeda: 'USD' }),
+      acao({ ticker_yahoo: 'RCI-B.TO', moeda: 'CAD', cotacao_xtb: { simbolo: 'RCI', moeda: 'USD', preco: 1, variacao_dia: 0, cambio_eur: 1, preco_eur: 1 } }),
+      acao({ ticker_yahoo: 'BP.L', moeda: 'GBp', cotacao_xtb: { simbolo: 'BP.L', moeda: 'GBp', preco: 1, variacao_dia: 0, cambio_eur: 1, preco_eur: 1 } }),
+      acao({ ticker_yahoo: 'SIE.DE', moeda: 'EUR' }),
     ])
-    expect(s.sort()).toEqual(['EURCAD=X', 'EURGBP=X', 'EURUSD=X', 'KO', 'SAP.DE', 'T.TO', 'TU', 'VOD.L'])
+    expect(s.sort()).toEqual(['BP.L', 'EURCAD=X', 'EURGBP=X', 'EURUSD=X', 'PEP', 'RCI', 'RCI-B.TO', 'SIE.DE'])
   })
 
   it('câmbio: EUR = 1, pence divididos por 100, sem câmbio = null', () => {
@@ -39,21 +39,21 @@ describe('Atualizar preços', () => {
   })
 
   it('aplica preço, câmbio, preço em € e variação do dia; ignora moedas diferentes', () => {
-    const [ko, vod, outra, cad] = aplicarPrecos([
-      acao({ ticker_yahoo: 'KO', cotacao_xtb: { simbolo: 'KO', preco: 90, moeda: 'USD', variacao_dia: 0, cambio_eur: 0.9, preco_eur: 81 } }),
-      acao({ ticker_yahoo: 'VOD.L', moeda: 'GBp', }),
-      acao({ ticker_yahoo: 'KO', moeda: 'EUR', }),
-      acao({ ticker_yahoo: 'T.TO', moeda: 'CAD', cambio_eur: 0.7, cotacao_xtb: { simbolo: 'TU', moeda: 'USD', preco: 14, variacao_dia: 0, cambio_eur: 0.9, preco_eur: 12.6 } }),
+    const [pep, bp, outra, cad] = aplicarPrecos([
+      acao({ ticker_yahoo: 'PEP', cotacao_xtb: { simbolo: 'PEP', preco: 90, moeda: 'USD', variacao_dia: 0, cambio_eur: 0.9, preco_eur: 81 } }),
+      acao({ ticker_yahoo: 'BP.L', moeda: 'GBp', }),
+      acao({ ticker_yahoo: 'PEP', moeda: 'EUR', }),
+      acao({ ticker_yahoo: 'RCI-B.TO', moeda: 'CAD', cambio_eur: 0.7, cotacao_xtb: { simbolo: 'RCI', moeda: 'USD', preco: 14, variacao_dia: 0, cambio_eur: 0.9, preco_eur: 12.6 } }),
     ], p)
-    expect(ko.preco).toBe(100)
-    expect(ko.preco_eur).toBeCloseTo(80)
-    expect(ko.variacao_dia).toBeCloseTo(0.25)
-    expect(ko.cotacao_xtb.preco_eur).toBeCloseTo(80)
-    expect(ko.preco_agora_em).toBe(p.em)
-    expect(vod.preco_eur).toBeCloseTo(2.5)
+    expect(pep.preco).toBe(100)
+    expect(pep.preco_eur).toBeCloseTo(80)
+    expect(pep.variacao_dia).toBeCloseTo(0.25)
+    expect(pep.cotacao_xtb.preco_eur).toBeCloseTo(80)
+    expect(pep.preco_agora_em).toBe(p.em)
+    expect(bp.preco_eur).toBeCloseTo(2.5)
     expect(outra.preco).toBe(10) // moeda diferente: fica como estava
     expect(outra.preco_agora_em).toBeUndefined()
-    expect(cad.preco).toBe(10) // T.TO não veio
+    expect(cad.preco).toBe(10) // RCI-B.TO não veio
     expect(cad.cotacao_xtb.preco).toBe(15) // mas a linha da XTB sim
     expect(cad.cotacao_xtb.preco_eur).toBeCloseTo(12)
   })

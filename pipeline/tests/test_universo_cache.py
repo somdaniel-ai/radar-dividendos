@@ -10,11 +10,11 @@ SUF = {".US": "", ".UK": ".L", ".PT": ".LS", ".DE": ".DE", ".FR": ".PA"}
 
 
 def test_converter_simbolos():
-    assert uni.converter("CABO.US", SUF) == "CABO"
-    assert uni.converter("ABDN.UK", SUF) == "ABDN.L"
-    assert uni.converter("NOS.PT", SUF) == "NOS.LS"
+    assert uni.converter("CMCSA.US", SUF) == "CMCSA"
+    assert uni.converter("LGEN.UK", SUF) == "LGEN.L"
+    assert uni.converter("EDP.PT", SUF) == "EDP.LS"
     assert uni.converter("XYZ.ZZ", SUF) is None
-    assert uni.converter("TU.US", SUF, {"TU.US": "T.TO"}) == "T.TO"
+    assert uni.converter("RCI.US", SUF, {"RCI.US": "RCI-B.TO"}) == "RCI-B.TO"
 
 
 def test_sufixos_do_projeto():
@@ -91,12 +91,12 @@ def test_cache_converte_formato_antigo(tmp_path):
     import pandas as pd
 
     from radar.cache import Cache
-    d = tmp_path / "KO"
+    d = tmp_path / "PEP"
     d.mkdir()
     idx = pd.bdate_range("2026-01-01", "2026-11-20")
     pd.DataFrame({"high": 1.0, "low": 1.0, "close": 1.0, "adjclose": 1.0}, index=idx).to_csv(d / "precos.csv", index_label="data")
     (d / "meta.json").write_text('{"ultima_atualizacao": "2026-11-24", "ultima_recarga_total": "2026-11-20"}')
-    precos, _ = Cache(tmp_path, None).historico("KO", dt.date(2026, 11, 24))
+    precos, _ = Cache(tmp_path, None).historico("PEP", dt.date(2026, 11, 24))
     assert len(precos) == len(idx) and (d / "precos.csv.gz").exists() and not (d / "precos.csv").exists()
-    Cache(tmp_path, None).apagar("KO")
+    Cache(tmp_path, None).apagar("PEP")
     assert not d.exists()
