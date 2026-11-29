@@ -33,13 +33,20 @@ function Grande({ rotulo, valor, sub }: { rotulo: string; valor: ReactNode; sub?
   )
 }
 
-function BarraIntervalo({ rotulo, pos, min, max, moedaCod, pMin, pMax }: {
+function BarraIntervalo({ rotulo, pos, min, max, moedaCod, pMin, pMax, desde }: {
   rotulo: string; pos: number | null; min?: number; max?: number; moedaCod: string | null; pMin: number; pMax: number
+  /** histórico mais curto do que o período: "histórico só desde …" */
+  desde?: string | null
 }) {
-  const cor = pos == null ? 'bg-slate-400' : pos <= pMin ? 'bg-emerald-600' : pos >= pMax ? 'bg-red-600' : 'bg-sky-600'
+  // preço fora do intervalo (dados incompletos ou um preço errado): aviso, nunca "−395%"
+  const fora = pos != null && (pos < -0.02 || pos > 1.02)
+  const cor = pos == null || fora ? 'bg-amber-500' : pos <= pMin ? 'bg-emerald-600' : pos >= pMax ? 'bg-red-600' : 'bg-sky-600'
   return (
-    <div className="py-1.5">
-      <div className="flex justify-between text-xs"><span className="font-medium">{rotulo}</span><span>{pct(pos, 0)}</span></div>
+    <div className="py-1.5" data-barra-intervalo>
+      <div className="flex justify-between gap-2 text-xs">
+        <span><span className="font-medium">{rotulo}</span>{desde && <span className="text-slate-500" data-historico-curto> · histórico só desde {data(desde)}</span>}</span>
+        <span>{fora ? <span className="text-amber-700 dark:text-amber-400" data-fora-intervalo>⚠️ preço fora do intervalo</span> : pct(pos, 0)}</span>
+      </div>
       <div className="relative mt-1 h-2 rounded-full bg-slate-200 dark:bg-slate-700">
         {pos != null && <div className={`absolute top-1/2 size-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full ring-2 ring-white dark:ring-slate-900 ${cor}`}
           style={{ left: `${Math.max(0, Math.min(1, pos)) * 100}%` }} />}
@@ -194,9 +201,12 @@ export function VistaAcao({ dados }: { dados: AcaoDetalhe }) {
         {dados.versoes_xtb && dados.versoes_xtb.length > 1 && <VersoesXtb versoes={dados.versoes_xtb} atual={a.ticker} />}
       </Cartao>
 
-      {(a.armadilhas.length > 0 || a.avisos.length > 0 || a.fora_batentes) && (
-        <div className="space-y-2">
-          <ListaSinais sinais={a.armadilhas} tipo="armadilha" />
+      {(a.armadilhas.length > 0 || a.avisos.length > 0 || a.fora_batentes || a.fora_do_ranking) && (
+        <div className="space-y-2" data-avisos-acao>
+          <ListaSinais sinais={[
+            ...(a.fora_do_ranking ? [{ codigo: 'fora_do_ranking', texto: a.preco_qualidade?.nota ?? 'Preço desatualizado: fora do ranking.' }] : []),
+            ...a.armadilhas,
+          ]} tipo="armadilha" />
           <ListaSinais sinais={[
             ...a.avisos,
             ...(a.fora_batentes ? [{ codigo: 'batentes', texto: `Yield líquido ${a.fora_batentes === 'abaixo' ? 'abaixo do mínimo' : 'acima do máximo'} definido (${pct(pp.yield_minimo, 0)}–${pct(pp.yield_maximo, 0)}).` }] : []),
@@ -307,7 +317,10 @@ export function VistaAcao({ dados }: { dados: AcaoDetalhe }) {
           {(['52s', '5a', 'sempre'] as const).map(k => {
             const e = a.extremos[k]
             const aj = params.preco.usar_precos_ajustados
+            const anos = k === '52s' ? 1 : 5
+            const curto = a.precos_desde && new Date(a.precos_desde) > new Date(new Date(hoje).setFullYear(new Date(hoje).getFullYear() - anos))
             return <BarraIntervalo key={k} rotulo={{ '52s': '52 semanas', '5a': '5 anos', sempre: 'Desde sempre' }[k]} pos={a.posicao[k]}
+              desde={curto ? a.precos_desde : null}
               min={aj ? e?.min_aj : e?.min} max={aj ? e?.max_aj : e?.max} moedaCod={m}
               pMin={params.preco.limite_perto_minimo} pMax={params.preco.limite_perto_maximo} />
           })}

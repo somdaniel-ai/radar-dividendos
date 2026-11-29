@@ -59,6 +59,9 @@ def test_atualizacao_parcial_junta_ao_radar_existente(tmp_path):
     meta = gerar.executar(saida, fornecedor=Falso(10.0), pasta_cache=cache, pasta_universo=uni, agora=dia1)
     assert meta["total_radar"] == 3 and meta["tipo_atualizacao"] == "completa"
     assert meta["tamanho_radar"] == (saida / "radar.json").stat().st_size > 0
+    assert set(meta["controlos"]) >= {"cotacao_antiga", "duvidoso", "preco_desatualizado", "nao_negociada",
+                                      "fora_do_intervalo"}
+    assert all(a["posicao_ranking"] for a in _radar(saida).values())  # nenhuma fora do ranking aqui
     antes = _radar(saida)
 
     # atualização parcial só de AAA, com novo preço

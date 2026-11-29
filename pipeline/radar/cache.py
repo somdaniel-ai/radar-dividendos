@@ -25,7 +25,7 @@ from .fornecedores import Bloqueado, ErroFornecedor, Fornecedor
 log = logging.getLogger(__name__)
 
 # aumentar quando o fornecedor passa a devolver campos novos no perfil (força renovação)
-VERSAO_PERFIL = 2
+VERSAO_PERFIL = 4  # 4: hora da cotação e cotação sem hora
 
 
 def _nome(ticker: str) -> str:

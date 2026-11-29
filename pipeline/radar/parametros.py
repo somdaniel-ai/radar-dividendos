@@ -132,6 +132,20 @@ PARAMETROS_PADRAO: dict = {
         "vespera_ex": {"carteira": True, "favoritos": True},  # último dia para comprar
         "falha_atualizacao": True,
     },
+    # Fase 7 — Qualidade do preço (o Yahoo às vezes dá uma cotação parada há anos).
+    "qualidade": {
+        # cotação recente mas mais longe do que isto do último fecho → "preço duvidoso"
+        # (conta o preço menos favorável, para a ação não subir à custa de um erro)
+        "limite_diferenca_preco": 0.15,
+        # tolerância para reconhecer GBp/GBP (fator 100) e outros fatores exatos
+        "tolerancia_fator": 0.03,
+        # dias úteis sem fecho, em relação às outras ações da mesma bolsa
+        "dias_uteis_desatualizado": 5,  # sai do ranking ("preço desatualizado")
+        "dias_uteis_nao_negociada": 15,  # "parece já não ser negociada"
+        "min_acoes_mesma_bolsa": 5,  # abaixo disto não se compara (atualização parcial)
+        # cotação mais antiga do que o último fecho há mais de N dias → aviso visível
+        "dias_aviso_cotacao_antiga": 3,
+    },
 }
 
 

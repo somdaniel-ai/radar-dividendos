@@ -36,18 +36,46 @@ async function eDono(req: Request): Promise<boolean> {
   return u?.id === dono
 }
 
+// O Yahoo às vezes devolve em regularMarketPrice uma cotação parada há anos (ex.: linhas da
+// Bolsa de Londres com cotação de 2022). Por isso pedem-se os últimos dias e confirma-se com o
+// último fecho, como faz o motor de dados (pipeline/radar/qualidade.py).
+const LIMITE_DIFERENCA = 0.15
+
 async function cotacao(simbolo: string) {
-  const url = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(simbolo)}?range=1d&interval=1d`
+  const url = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(simbolo)}?range=5d&interval=1d`
   const r = await fetch(url, { headers: { 'User-Agent': 'Mozilla/5.0', Accept: 'application/json' } })
   if (!r.ok) throw new Error(`Yahoo ${r.status}`)
-  const m = (await r.json())?.chart?.result?.[0]?.meta
-  if (!m || typeof m.regularMarketPrice !== 'number') throw new Error('sem preço')
-  return {
-    preco: m.regularMarketPrice as number,
-    moeda: (m.currency ?? null) as string | null,
-    anterior: (m.chartPreviousClose ?? m.previousClose ?? null) as number | null,
-    hora: m.regularMarketTime ? new Date(m.regularMarketTime * 1000).toISOString() : null,
+  const res = (await r.json())?.chart?.result?.[0]
+  const m = res?.meta
+  if (!m) throw new Error('sem preço')
+  // últimos fechos com data
+  const t: number[] = res.timestamp ?? []
+  const c: (number | null)[] = res.indicators?.quote?.[0]?.close ?? []
+  const fechos = t.map((x, i) => [x, c[i]] as const).filter(([, v]) => typeof v === 'number' && v > 0) as [number, number][]
+  const ult = fechos[fechos.length - 1]
+  const ant = fechos[fechos.length - 2]
+  const dia = (s: number) => new Date(s * 1000).toISOString().slice(0, 10)
+  const cot = typeof m.regularMarketPrice === 'number' ? m.regularMarketPrice as number : null
+  const horaCot = typeof m.regularMarketTime === 'number' ? m.regularMarketTime as number : null
+  const moeda = (m.currency ?? null) as string | null
+  if (!ult) {
+    if (cot == null) throw new Error('sem preço')
+    return { preco: cot, moeda, anterior: (m.chartPreviousClose ?? m.previousClose ?? null) as number | null,
+      hora: horaCot ? new Date(horaCot * 1000).toISOString() : null, estado: 'ok' }
   }
+  // sem cotação, ou cotação mais antiga do que o último fecho: usa-se o fecho
+  if (cot == null || (horaCot != null && dia(horaCot) < dia(ult[0]))) {
+    return { preco: ult[1], moeda, anterior: ant?.[1] ?? null, hora: new Date(ult[0] * 1000).toISOString(),
+      estado: cot == null ? 'sem_cotacao' : 'cotacao_antiga' }
+  }
+  // fecho da sessão anterior à da cotação (com range=5d, o chartPreviousClose é de antes dos 5 dias)
+  const anterior = (dia(horaCot ?? ult[0]) > dia(ult[0]) ? ult[1] : ant?.[1] ?? null) as number | null
+  const hora = horaCot ? new Date(horaCot * 1000).toISOString() : null
+  // recente mas muito longe do último fecho: sem certeza, conta o mais alto (yield mais baixo)
+  if (Math.abs(cot / ult[1] - 1) > LIMITE_DIFERENCA) {
+    return { preco: Math.max(cot, ult[1]), moeda, anterior, hora, estado: 'duvidoso' }
+  }
+  return { preco: cot, moeda, anterior, hora, estado: 'ok' }
 }
 
 Deno.serve(async req => {

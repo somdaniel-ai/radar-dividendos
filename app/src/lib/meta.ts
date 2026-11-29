@@ -47,7 +47,7 @@ export function candidatas(acoes: AcaoCalculada[], m: Parametros['meta'], favori
   return acoes
     .filter(a => (!m.so_favoritos || !!favoritos?.has(a.ticker))
       && a.preco_eur && a.dividendo.anual_eur != null && (a.yield.liquido ?? 0) > 0
-      && !a.fora_batentes
+      && !a.fora_batentes && !a.fora_do_ranking
       && a.nivel.nivel >= m.nivel_minimo
       && (!m.excluir_armadilhas || a.armadilhas.length === 0))
     .sort((x, y) => y.pontuacao.total - x.pontuacao.total || x.ticker.localeCompare(y.ticker))

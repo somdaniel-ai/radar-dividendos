@@ -121,7 +121,8 @@ function CadaAcao({ juntar, naDistribuicao }: { juntar: (t: string) => void; naD
     // (nas suas listas, Carteira e Favoritos, mostra-se sempre tudo)
     const pessoal = categoria === 'CARTEIRA' || categoria === 'FAVORITOS'
     const f = simulaveis.filter(a => (!t || `${a.ticker} ${a.nome}`.toLowerCase().includes(t))
-      && noGrupo(a, categoria) && (verForaLimites || pessoal || !a.fora_batentes))
+      && noGrupo(a, categoria) && (verForaLimites || pessoal || !a.fora_batentes)
+      && (pessoal || !!t || !a.fora_do_ranking))
     const k = ORDENS[ordem].f
     return f.map(a => ({ a, s: simular(a, valor)! }))
       .sort((x, y) => { const p = k(x.a), q = k(y.a); return typeof p === 'string' ? p.localeCompare(q as string, 'pt') : (p as number) - (q as number) })

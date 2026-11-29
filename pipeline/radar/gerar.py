@@ -26,7 +26,7 @@ import requests
 from . import alertas as al
 from . import decisoes as dec
 from . import universo as uni
-from . import xtb
+from . import qualidade, xtb
 from .agenda import Triagem
 from .analisar import analisar
 from .supabase_config import URL_APP
@@ -34,7 +34,7 @@ from .cache import Cache
 from .fornecedores import ErroFornecedor, Fornecedor
 from .fornecedores.base import Bloqueado
 from .fornecedores.yahoo import Yahoo
-from .parametros import parametros
+from .parametros import PARAMETROS_PADRAO, parametros
 from .traducoes import CacheTraducoes, Termos, Tradutor
 from .tradutores import criar_tradutor, limite_mensal, minutos_traducao
 
@@ -199,10 +199,27 @@ def _cotacao_xtb(f: Fornecedor, cache: Cache, item: dict, agora: dt.datetime) ->
     try:
         pf = cache.perfil(simbolo, agora)
         return {"simbolo": simbolo, "preco": pf.get("preco"), "moeda": pf.get("moeda"),
-                "variacao_dia": pf.get("variacao_dia"), "cambio_eur": f.obter_cambio(pf.get("moeda"))}
+                "variacao_dia": pf.get("variacao_dia"), "cambio_eur": f.obter_cambio(pf.get("moeda")),
+                "hora_cotacao": pf.get("hora_cotacao")}
     except ErroFornecedor as e:
         log.warning("%s: cotação XTB (%s) indisponível: %s", item["ticker_xtb"], simbolo, e)
         return None
+
+
+def _controlos(resumos: list[dict]) -> dict:
+    """Contagens do controlo de qualidade dos preços (vão para o meta.json, que é público)."""
+    c = {"cotacao_antiga": 0, "sem_cotacao": 0, "corrigido_moeda": 0, "duvidoso": 0,
+         "preco_desatualizado": 0, "nao_negociada": 0, "fora_do_intervalo": 0}
+    for r in resumos:
+        e = (r.get("preco_qualidade") or {}).get("estado")
+        if e == "desatualizado":
+            c["preco_desatualizado"] += 1
+        elif e in c:
+            c[e] += 1
+        pos = (r.get("posicao") or {}).get("52s")
+        if pos is not None and (pos < -0.02 or pos > 1.02):
+            c["fora_do_intervalo"] += 1
+    return c
 
 
 def _minutos_dados() -> float:
@@ -411,6 +428,20 @@ def executar(saida: Path, tickers: list[str] | None = None, limite: int | None =
         novos[t] = r["resumo"]
     triagem.guardar()
 
+    # preço desatualizado / já não negociada: compara com as outras ações da mesma bolsa
+    # processadas nesta execução (num feriado ou numa falha geral do Yahoo, ninguém sai)
+    q = p.get("qualidade") or PARAMETROS_PADRAO["qualidade"]
+    for r in novos.values():
+        r.pop("fora_do_ranking", None)
+    qualidade.marcar_desatualizados(list(novos.values()), q)
+    for t, r in novos.items():
+        if r.get("fora_do_ranking"):
+            ficheiro = saida / "acoes" / f"{t}.json"
+            detalhe = _ler_json(ficheiro, None)
+            if detalhe:
+                detalhe["preco_qualidade"], detalhe["fora_do_ranking"] = r["preco_qualidade"], r["fora_do_ranking"]
+                _escrever(ficheiro, detalhe)
+
     com_erro = {e["ticker"] for e in erros}
     resultado = dict(novos)
     # o que não foi atualizado agora (ou falhou) mantém a versão anterior, se ainda estiver no universo
@@ -422,9 +453,20 @@ def executar(saida: Path, tickers: list[str] | None = None, limite: int | None =
         except (ValueError, TypeError):
             idade = 99
         resultado[t] = {**a, "desatualizado": t in com_erro or idade > 2}
-    resumos = sorted(resultado.values(), key=lambda x: x["pontuacao"]["total"], reverse=True)
-    for i, r in enumerate(resumos, 1):
-        r["posicao_ranking"] = i
+    # as que estão fora do ranking (preço desatualizado) vão para o fim, sem posição
+    resumos = sorted(resultado.values(), key=lambda x: (bool(x.get("fora_do_ranking")), -x["pontuacao"]["total"]))
+    i = 0
+    for r in resumos:
+        if r.get("fora_do_ranking"):
+            r["posicao_ranking"] = None
+        else:
+            i += 1
+            r["posicao_ranking"] = i
+    controlos = _controlos(resumos)
+    if any(controlos[k] for k in ("duvidoso", "preco_desatualizado", "nao_negociada", "fora_do_intervalo")):
+        log.warning("Controlo dos preços: %s", ", ".join(f"{k}={v}" for k, v in controlos.items() if v))
+    else:
+        log.info("Controlo dos preços: %s", ", ".join(f"{k}={v}" for k, v in controlos.items() if v) or "tudo bem")
     for t in set(antigo_radar) - set(resultado):
         (saida / "acoes" / f"{t}.json").unlink(missing_ok=True)
 
@@ -491,6 +533,8 @@ def executar(saida: Path, tickers: list[str] | None = None, limite: int | None =
         "erros": sorted(erros[-500:], key=lambda e: e["ticker"]),
         # decisões da conta: só contagens (o meta.json é público)
         "decisoes_conta": {"lidas": conta is not None, "total": len(conta or [])},
+        # controlo da qualidade dos preços (só contagens)
+        "controlos": controlos,
         "duracao_segundos": round(time.time() - inicio, 1),
         "aviso": "Ferramenta de apoio pessoal. Não constitui aconselhamento financeiro nem fiscal.",
     }

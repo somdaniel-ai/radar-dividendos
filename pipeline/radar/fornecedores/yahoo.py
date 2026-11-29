@@ -103,7 +103,12 @@ class Yahoo(Fornecedor):
             "moeda": info.get("currency"),
             "capitalizacao": info.get("marketCap") or info.get("totalAssets"),
             "preco": info.get("regularMarketPrice") or info.get("currentPrice"),
+            # sem regularMarketPrice, o currentPrice vem sem hora e pode estar parado (ver qualidade.py)
+            "preco_sem_hora": info.get("regularMarketPrice") is None,
             "variacao_dia": var / 100 if var is not None else None,
+            # hora da cotação: às vezes o Yahoo devolve uma cotação parada há anos (ver qualidade.py)
+            "hora_cotacao": (dt.datetime.fromtimestamp(info["regularMarketTime"], dt.timezone.utc).isoformat()
+                             if isinstance(info.get("regularMarketTime"), (int, float)) else None),
             "payout": info.get("payoutRatio"),
             "proxima_ex": _data(info.get("exDividendDate")),
             "data_pagamento": _data(info.get("dividendDate")),

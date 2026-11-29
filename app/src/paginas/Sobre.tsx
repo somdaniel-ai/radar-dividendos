@@ -55,6 +55,7 @@ export function Sobre() {
         </div>
         {meta && <p className="text-sm">{meta.total_radar.toLocaleString('pt-PT')} ações no radar de {meta.total_universo.toLocaleString('pt-PT')} no universo
           {meta.triagem && meta.triagem.por_processar > 0 && <> ({meta.triagem.por_processar.toLocaleString('pt-PT')} ficaram para a próxima noite)</>}.</p>}
+        {meta?.controlos && <ControloPrecos c={meta.controlos} />}
         {meta && meta.erros.length > 0 && (
           <details className="mt-2 text-sm"><summary className="cursor-pointer">Ações com erro na última atualização ({meta.erros.length})</summary>
             <ul className="mt-1 list-disc pl-5">{meta.erros.map(e => <li key={e.ticker}>{e.ticker}: {e.erro}</li>)}</ul>
@@ -65,5 +66,27 @@ export function Sobre() {
         )}
       </Cartao>
     </div>
+  )
+}
+
+// controlo da qualidade dos preços em cada atualização (o Yahoo às vezes dá cotações paradas há anos)
+const CONTROLOS: [string, string][] = [
+  ['cotacao_antiga', 'cotação do Yahoo mais antiga do que o último fecho (usado o fecho)'],
+  ['sem_cotacao', 'sem cotação do momento (usado o último fecho)'],
+  ['corrigido_moeda', 'cotação noutra unidade, ×100 (corrigida)'],
+  ['duvidoso', 'preço duvidoso (conta o mais alto)'],
+  ['preco_desatualizado', 'preço desatualizado (fora do ranking)'],
+  ['nao_negociada', 'parecem já não ser negociadas (fora do ranking)'],
+  ['fora_do_intervalo', 'preço fora do intervalo de 52 semanas'],
+]
+
+function ControloPrecos({ c }: { c: Record<string, number> }) {
+  const com = CONTROLOS.filter(([k]) => (c[k] ?? 0) > 0)
+  return (
+    <details className="mt-2 text-sm" data-controlo-precos>
+      <summary className="cursor-pointer">Controlo dos preços: {com.length ? `${com.reduce((s, [k]) => s + c[k], 0)} casos` : 'tudo bem'}</summary>
+      {com.length > 0 && <ul className="mt-1 list-disc pl-5">{com.map(([k, t]) => <li key={k}>{c[k]} {t}</li>)}</ul>}
+      <p className="mt-1 text-xs text-slate-500">Cada ação afetada mostra o aviso na sua página. As que estão fora do ranking continuam a abrir pela pesquisa, pelos Favoritos e pela Carteira.</p>
+    </details>
   )
 }

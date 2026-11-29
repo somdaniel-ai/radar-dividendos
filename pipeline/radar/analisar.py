@@ -6,7 +6,9 @@ import math
 
 import pandas as pd
 
+from . import qualidade
 from .calculos import categoria, consistencia, frequencia, pagamentos, pontuacao, precos, rendimento
+from .parametros import PARAMETROS_PADRAO
 
 
 def _r(x, n=6):
@@ -78,9 +80,16 @@ def analisar(base: dict, df_precos: pd.DataFrame, dividendos: pd.Series, perfil:
     if cat == "CEF":
         avisos.append({"codigo": "devolucao_capital", "texto": categoria.AVISO_CEF})
 
-    preco = perfil.get("preco")
-    if preco is None and df_precos is not None and len(df_precos):
-        preco = float(df_precos["close"].dropna().iloc[-1])
+    # preço confirmado com o último fecho (o Yahoo às vezes dá uma cotação parada há anos)
+    q = p.get("qualidade") or PARAMETROS_PADRAO["qualidade"]
+    cotacao = None if perfil.get("preco_sem_hora") else perfil.get("preco")
+    vp = qualidade.validar_preco(cotacao, perfil.get("hora_cotacao"), df_precos, q)
+    if cotacao is None and perfil.get("preco") is not None and vp["fecho"] is None:
+        vp["preco"] = perfil.get("preco")  # sem histórico: fica o que houver
+    preco = vp["preco"]
+    var_dia = vp["variacao_dia"] if vp["estado"] != "ok" else perfil.get("variacao_dia")
+    if vp["nota"]:
+        avisos.append({"codigo": "preco_" + vp["estado"], "texto": vp["nota"]})
     fx = cambio_eur
     preco_eur = preco * fx if (preco is not None and fx) else None
 
@@ -94,11 +103,21 @@ def analisar(base: dict, df_precos: pd.DataFrame, dividendos: pd.Series, perfil:
                        f"{perfil.get('pais') or 'este país'}: foi usado só o imposto português."})
 
     # cotação na XTB (para a carteira): igual à principal, exceto quando os dados vêm de outra bolsa
+    # (se a cotação dessa outra linha for mais antiga do que o último fecho, usa-se a principal)
+    cx_antiga = False
     if cotacao_xtb and cotacao_xtb.get("preco") is not None:
-        cx = dict(cotacao_xtb)
+        h = qualidade._data(cotacao_xtb.get("hora_cotacao"))
+        df_ = qualidade._data(vp["data_fecho"])
+        cx_antiga = bool(df_ and h and (df_ - h).days > q.get("dias_aviso_cotacao_antiga", 3))
+    if cotacao_xtb and cotacao_xtb.get("preco") is not None and not cx_antiga:
+        cx = {k: v for k, v in cotacao_xtb.items() if k != "hora_cotacao"}
     else:
         cx = {"simbolo": base["ticker_yahoo"], "preco": preco, "moeda": perfil.get("moeda"),
-              "variacao_dia": perfil.get("variacao_dia"), "cambio_eur": fx}
+              "variacao_dia": var_dia, "cambio_eur": fx}
+        if cx_antiga:
+            avisos.append({"codigo": "preco_xtb_antigo", "texto": (
+                f"A cotação da linha da XTB ({cotacao_xtb.get('simbolo')}) no Yahoo é antiga: "
+                f"usado o preço de {base['ticker_yahoo']}.")})
     cx["preco_eur"] = cx["preco"] * cx["cambio_eur"] if (cx.get("preco") is not None and cx.get("cambio_eur")) else None
 
     justo = precos.preco_justo(da["anual"], pp["yield_alvo"])
@@ -164,7 +183,7 @@ def analisar(base: dict, df_precos: pd.DataFrame, dividendos: pd.Series, perfil:
         "cambio_eur": _r(fx, 8),
         "preco": _r(preco),
         "preco_eur": _r(preco_eur),
-        "variacao_dia": _r(perfil.get("variacao_dia")),
+        "variacao_dia": _r(var_dia),
         "variacao_12m": _r(var12),
         "cotacao_xtb": {"simbolo": cx.get("simbolo"), "preco": _r(cx.get("preco")), "moeda": cx.get("moeda"),
                         "variacao_dia": _r(cx.get("variacao_dia")), "cambio_eur": _r(cx.get("cambio_eur"), 8),
@@ -201,6 +220,11 @@ def analisar(base: dict, df_precos: pd.DataFrame, dividendos: pd.Series, perfil:
                                       for s in suspeitos],
         "extremos": {k: ({kk: _r(vv) for kk, vv in v.items()} if v else None) for k, v in ext.items()},
         "posicao": {k: _r(v, 4) for k, v in pos.items()},
+        # qualidade do preço (ver qualidade.py) e desde quando há preços (barras "5 anos"/"Sempre")
+        "preco_qualidade": {"estado": vp["estado"], "nota": vp["nota"], "cotacao_yahoo": _r(vp["cotacao"]),
+                            "hora_cotacao": vp["hora_cotacao"], "fecho": _r(vp["fecho"]),
+                            "data_fecho": vp["data_fecho"]},
+        "precos_desde": _data(df_precos.index[0]) if (df_precos is not None and len(df_precos)) else None,
         "payout": _r(perfil.get("payout"), 4),
         "pagamento": {
             "ultimo_ex": _data(ultima),

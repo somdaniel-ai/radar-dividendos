@@ -129,7 +129,23 @@ export interface Acao {
   /** hora a que o preço foi atualizado com o botão "Atualizar preços" (só neste aparelho) */
   preco_agora_em?: string
   desatualizado?: boolean
-  posicao_ranking?: number
+  posicao_ranking?: number | null
+  /** qualidade do preço (o Yahoo às vezes dá uma cotação parada há anos) */
+  preco_qualidade?: PrecoQualidade
+  /** primeira data com preços (para as barras "5 anos" e "Desde sempre") */
+  precos_desde?: string | null
+  /** fora do ranking: preço desatualizado ou já não negociada (abre pela pesquisa, Favoritos e Carteira) */
+  fora_do_ranking?: 'desatualizado' | 'nao_negociada'
+}
+
+export interface PrecoQualidade {
+  estado: 'ok' | 'cotacao_antiga' | 'sem_cotacao' | 'corrigido_moeda' | 'duvidoso' | 'desatualizado' | 'nao_negociada'
+  nota: string | null
+  cotacao_yahoo?: number | null
+  hora_cotacao?: string | null
+  fecho?: number | null
+  data_fecho?: string | null
+  dias_uteis_atraso?: number | null
 }
 
 export interface Suspeito {
@@ -166,6 +182,8 @@ export interface AcaoDetalhe extends Acao {
 
 export interface Meta {
   gerado_em: string
+  /** controlo da qualidade dos preços nesta atualização (só contagens) */
+  controlos?: Record<string, number>
   /** última atualização noturna sem problemas (para o aviso de 3 noites falhadas) */
   ultima_noite_ok?: string | null
   noites_com_problemas?: number

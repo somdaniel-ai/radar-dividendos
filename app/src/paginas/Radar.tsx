@@ -112,6 +112,8 @@ export function Radar({ soFavoritos = false }: { soFavoritos?: boolean }) {
     const ymin = num(f.yieldMin), ymax = num(f.yieldMax), pmax = num(f.payoutMax)
     return acoes.filter(a => {
       if (soFavoritos && !favoritos.has(a.ticker)) return false
+      // preço desatualizado (ou já não negociada): fora do ranking, mas abre pela pesquisa, Favoritos e Carteira
+      if (a.fora_do_ranking && !t && !soFavoritos && f.categoria !== CARTEIRA) return false
       if (t && !`${a.ticker} ${a.nome} ${a.ticker_yahoo}`.toLowerCase().includes(t)) return false
       if (f.categoria === CARTEIRA) { if (!naCarteira.has(a.ticker)) return false }
       else if (f.categoria && a.categoria !== f.categoria) return false

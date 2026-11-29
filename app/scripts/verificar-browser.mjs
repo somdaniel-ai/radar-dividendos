@@ -765,6 +765,42 @@ if (!process.env.VERIFICAR_SO || process.env.VERIFICAR_SO.split(',').includes('a
   for (const e of erros) { console.log(`    ${e}`); problemas.push(`app-instalada: ${e}`) }
 }
 
+// ——— Qualidade do preço: fora do ranking só pela pesquisa; histórico curto; controlo no Sobre ———
+{
+  const fora = radar.acoes.find(a => a.fora_do_ranking)
+  const curta = radar.acoes.find(a => a.precos_desde && a.precos_desde > new Date(Date.now() - 300 * 864e5).toISOString().slice(0, 10) && !a.fora_do_ranking)
+  for (const [nome, largura] of [['qualidade-preco-pc', 1280], ['qualidade-preco-telemovel', 390]]) {
+    await verificar(nome, '#/sobre', {
+      largura, altura: largura < 500 ? 844 : 800, espera: 'main',
+      extra: async (p, erros) => {
+        const temControlos = !!JSON.parse(readFileSync('dist/data/meta.json', 'utf-8')).controlos
+        if (temControlos && !(await p.locator('[data-controlo-precos]').count())) erros.push('o Sobre não mostra o controlo dos preços')
+        if (fora) {
+          await p.goto(`${BASE}#/`)
+          await p.waitForSelector('a[href*="/acao/"]', { state: 'attached' })
+          if (await p.locator(`a[href$="/acao/${encodeURIComponent(fora.ticker)}"]`).count()) erros.push(`${fora.ticker} (fora do ranking) aparece no Radar`)
+          await p.getByPlaceholder(/Pesquisar/).first().fill(fora.ticker)
+          await p.waitForTimeout(600)
+          if (!(await p.locator(`a[href$="/acao/${encodeURIComponent(fora.ticker)}"]`).count())) erros.push(`${fora.ticker} não aparece na pesquisa`)
+          await p.goto(`${BASE}#/acao/${encodeURIComponent(fora.ticker)}`)
+          await p.waitForSelector('[data-voltar]')
+          if (!(await p.locator('[data-avisos-acao]', { hasText: 'Fora do ranking' }).count())) erros.push(`${fora.ticker}: a página não explica que está fora do ranking`)
+          await p.screenshot({ path: `${PASTA}/${nome}-fora.png`, fullPage: true })
+        }
+        if (curta) {
+          await p.goto(`${BASE}#/acao/${encodeURIComponent(curta.ticker)}`)
+          await p.waitForSelector('[data-barra-intervalo]')
+          if ((await p.locator('[data-historico-curto]').count()) < 2) erros.push(`${curta.ticker}: as barras não dizem que o histórico é curto`)
+          if (/-\d{3,}%/.test(await p.locator('main').innerText())) erros.push(`${curta.ticker}: percentagem absurda nas barras`)
+          await p.locator('[data-barra-intervalo]').first().scrollIntoViewIfNeeded()
+          await p.screenshot({ path: `${PASTA}/${nome}-barras.png` })
+        }
+        if ((await p.evaluate(() => document.documentElement.scrollWidth)) > largura) erros.push(`scroll para o lado: ${await quemSai(p, largura)}`)
+      },
+    })
+  }
+}
+
 // ——— Primeira abertura (rede lenta, nada guardado): mensagem logo no HTML e barra de progresso ———
 if (!process.env.VERIFICAR_SO || process.env.VERIFICAR_SO.split(',').includes('primeira-abertura')) {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' })
