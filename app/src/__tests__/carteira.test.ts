@@ -83,30 +83,30 @@ describe('leitura do extrato', () => {
 describe('carteira', () => {
   const acoes = [acao('PSEC.US', {}), acao('RCI.US', { cotacao_xtb: { preco_eur: 15 } as never, imposto: { taxa: 0.28, retencao: 0.15, conhecida: true } })]
   const pos = calcularCarteira(extrato.transacoes, acoes)
-  const rway = pos.find(p => p.ticker === 'PSEC.US')!
+  const psec = pos.find(p => p.ticker === 'PSEC.US')!
 
   it('posições, lotes, preço médio e custo em EUR', () => {
-    expect(rway.quantidade).toBeCloseTo(10.7009)
-    expect(rway.lotes).toHaveLength(2)
-    expect(rway.preco_medio).toBeCloseTo((10 * 6 + 0.7009 * 6.03) / 10.7009, 6)
-    expect(rway.custo_eur).toBeCloseTo(77.65)
-    expect(rway.valor_eur).toBeCloseTo(10.7009 * 5.5)
-    expect(rway.lucro_eur).toBeCloseTo(10.7009 * 5.5 - 77.65)
+    expect(psec.quantidade).toBeCloseTo(10.7009)
+    expect(psec.lotes).toHaveLength(2)
+    expect(psec.preco_medio).toBeCloseTo((10 * 6 + 0.7009 * 6.03) / 10.7009, 6)
+    expect(psec.custo_eur).toBeCloseTo(77.65)
+    expect(psec.valor_eur).toBeCloseTo(10.7009 * 5.5)
+    expect(psec.lucro_eur).toBeCloseTo(10.7009 * 5.5 - 77.65)
   })
   it('a correção da Rogers anula o pagamento em CAD', () => {
-    const tu = pagamentos(extrato.transacoes).filter(p => p.ticker === 'RCI.US')
-    expect(tu).toHaveLength(1)
-    expect(tu[0]).toMatchObject({ data: '2026-04-03', bruto: 8.05, retido: 2.01, taxa: 0.25 })
+    const rci = pagamentos(extrato.transacoes).filter(p => p.ticker === 'RCI.US')
+    expect(rci).toHaveLength(1)
+    expect(rci[0]).toMatchObject({ data: '2026-04-03', bruto: 8.05, retido: 2.01, taxa: 0.25 })
   })
   it('dividendos reais (com a devolução da retenção) e previstos, yield on cost', () => {
-    expect(rway.dividendos.bruto).toBeCloseTo(3)
-    expect(rway.dividendos.retido).toBeCloseTo(0.8)
-    expect(rway.previsto.anual_bruto).toBeCloseTo(10.7009 * 1.2)
-    expect(rway.previsto.anual_liquido).toBeCloseTo(10.7009 * 1.2 * 0.7)
-    expect(rway.yield_on_cost.liquido).toBeCloseTo((10.7009 * 1.2 * 0.7) / 77.65)
+    expect(psec.dividendos.bruto).toBeCloseTo(3)
+    expect(psec.dividendos.retido).toBeCloseTo(0.8)
+    expect(psec.previsto.anual_bruto).toBeCloseTo(10.7009 * 1.2)
+    expect(psec.previsto.anual_liquido).toBeCloseTo(10.7009 * 1.2 * 0.7)
+    expect(psec.yield_on_cost.liquido).toBeCloseTo((10.7009 * 1.2 * 0.7) / 77.65)
   })
   it('aviso de retenção: a XTB reteve 30% e o esperado era 15%', () => {
-    expect(rway.retencao).toEqual({ real: 0.3, esperada: 0.15, aviso: true })
+    expect(psec.retencao).toEqual({ real: 0.3, esperada: 0.15, aviso: true })
   })
   it('aviso de retenção também no modo de impostos "simples" (usa a tabela de países)', () => {
     const impostos = { modo: 'simples', taxa_simples: 0.3, taxa_portugal: 0.28, w8ben_ativo: true,
