@@ -107,3 +107,17 @@ def test_analisar_usa_o_fecho_e_recalcula_o_yield():
     assert any(a["codigo"] == "preco_cotacao_antiga" for a in r["avisos"])
     assert 0 <= r["posicao"]["52s"] <= 1  # já não dá −395%
     assert r["precos_desde"] is not None
+
+
+def test_preco_duvidoso_carteira_usa_o_fecho():
+    # o ranking usa o preço prudente (o mais alto); a carteira, o último fecho confirmado
+    hoje = dt.date(2026, 11, 29)
+    div = pd.Series(0.5, index=pd.date_range("2016-03-10", "2026-09-10", freq="QS-MAR") + pd.Timedelta(days=9))
+    perfil = {"nome": "X", "moeda": "USD", "pais": "United States", "preco": 13.0,
+              "hora_cotacao": "2026-11-28T10:00:00+00:00", "variacao_dia": 0.3}
+    base = {"ticker_xtb": "X.US", "ticker_yahoo": "X", "tipo": "ACAO"}
+    r = analisar(base, _fechos(10.0, dias=900), div, perfil, 0.9, hoje, parametros())["resumo"]
+    assert r["preco_qualidade"]["estado"] == "duvidoso"
+    assert r["preco"] == 13.0  # prudente: yield mais baixo no ranking
+    assert r["cotacao_xtb"]["preco"] == 10.0 and r["cotacao_xtb"]["preco_eur"] == pytest.approx(9.0)
+    assert "último fecho" in r["cotacao_xtb"]["nota"]

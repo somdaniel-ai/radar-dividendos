@@ -166,9 +166,11 @@ const arred1 = (x: number) => Math.round(x * 10) / 10
 
 export function pontuacao(y: number | null, niv: number, m: Pick<Consistencia, 'anos_sem_corte' | 'regularidade'>,
   precoEur: number | null, justoEur: number | null, pos52: number | null, sinais: Sinal[],
-  p: Parametros['pontuacao']): Pontuacao {
+  p: Parametros['pontuacao'], limiteRendimento?: number | null): Pontuacao {
   const lo = p.yield_minimo, hi = p.yield_maximo
   let rend = y != null && hi > lo ? limitar((y - lo) / (hi - lo)) : 0
+  // histórico curto: os pontos de rendimento ficam limitados (0–100)
+  if (limiteRendimento != null) rend = Math.min(rend, limiteRendimento / 100)
   let cons: number
   if (niv === 0) { rend = 0; cons = 0 }
   else cons = 0.6 * niv / 6 + 0.2 * Math.min(m.anos_sem_corte ?? 0, 20) / 20 + 0.2 * (m.regularidade ?? 0)
@@ -199,8 +201,10 @@ export type AcaoCalculada = Acao & {
 export function recalcular(a: Acao, p: Parametros, hoje: string): AcaoCalculada {
   const fx = a.cambio_eur
   const d = a.dividendo
-  const anual = p.rendimento.metodo_dividendo_anual === 'ultimo' && a.pagamentos_ano > 0 && d.ultimo != null
-    ? d.ultimo * a.pagamentos_ano : d.ttm
+  // pagamentos que não se repetem (dividendo especial, (re)começou a pagar): não se anualizam
+  const anual = a.recorrencia?.anualizar === false ? 0
+    : p.rendimento.metodo_dividendo_anual === 'ultimo' && a.pagamentos_ano > 0 && d.ultimo != null
+      ? d.ultimo * a.pagamentos_ano : d.ttm
   const anualEur = fx ? anual * fx : null
   const imposto = taxaImposto(a.pais, p.impostos)
   const y = yields(anualEur ?? 0, a.preco_eur, imposto.taxa)
@@ -246,7 +250,7 @@ export function recalcular(a: Acao, p: Parametros, hoje: string): AcaoCalculada 
     nivel: niv,
     armadilhas: sinais,
     fora_batentes: foraBatentes(y.liquido, p.pontuacao),
-    pontuacao: pontuacao(y.liquido, niv.nivel, met, a.preco_eur, justoPont, pos['52s'], sinais, p.pontuacao),
+    pontuacao: pontuacao(y.liquido, niv.nivel, met, a.preco_eur, justoPont, pos['52s'], sinais, p.pontuacao, a.recorrencia?.limite_rendimento),
     perto_minimo_52s: pos['52s'] != null && pos['52s'] <= p.preco.limite_perto_minimo,
     perto_maximo_52s: pos['52s'] != null && pos['52s'] >= p.preco.limite_perto_maximo,
   }

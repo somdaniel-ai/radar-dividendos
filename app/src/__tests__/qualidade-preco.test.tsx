@@ -65,3 +65,34 @@ describe('página da ação', () => {
     expect(html).not.toContain('-395')
   })
 })
+
+describe('pagamentos que não se repetem', () => {
+  const base = casos.find(c => c.ticker === 'PEP.US')!.base
+  const unico = { ...base, ticker: 'UNI.US', recorrencia: { estado: 'nao_recorrente', motivo: 'unico', anualizar: false, limite_rendimento: null,
+    texto: 'Pagamento único até agora (8,13 em 03/11/2026); volta a contar quando houver um segundo.' } }
+  it('não se anualizam: yield 0 e sem pontos de rendimento (como no motor)', () => {
+    const a = recalcular(unico as any, padrao, hoje)
+    expect(a.dividendo.anual).toBe(0)
+    expect(a.yield.liquido).toBe(0)
+    expect(a.pontuacao.rendimento).toBe(0)
+  })
+  it('histórico curto coerente: pontos de rendimento limitados', () => {
+    const alto = { ...base, dividendo: { ...base.dividendo, ultimo: base.dividendo.ultimo * 20, ttm: base.dividendo.ttm * 20 } }
+    const sem = recalcular(alto, padrao, hoje).pontuacao.rendimento
+    const com = recalcular({ ...alto, recorrencia: { estado: 'historico_insuficiente', motivo: 'coerente', anualizar: true, limite_rendimento: 50, texto: null } } as any, padrao, hoje).pontuacao.rendimento
+    expect(sem).toBeGreaterThan(50)
+    expect(com).toBe(50)
+  })
+  it('filtro "Só pagamentos não recorrentes" no Radar', () => {
+    const lista = [...acoes, recalcular(unico as any, padrao, hoje)]
+    expect(desenhar(<Radar />, { acoes: lista })).not.toContain('UNI.US') // fora dos limites de yield (0%)
+    const antes = globalThis.localStorage
+    const guardado: Record<string, string> = { 'radar.filtros': JSON.stringify({ soNaoRecorrentes: true }) }
+    globalThis.localStorage = { getItem: (k: string) => guardado[k] ?? null, setItem: () => {} } as unknown as Storage
+    try {
+      const html = desenhar(<Radar />, { acoes: lista })
+      expect(html).toContain('UNI.US')
+      expect(html).not.toContain('PEP.US')
+    } finally { globalThis.localStorage = antes }
+  })
+})

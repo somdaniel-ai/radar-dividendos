@@ -132,6 +132,21 @@ PARAMETROS_PADRAO: dict = {
         "vespera_ex": {"carteira": True, "favoritos": True},  # último dia para comprar
         "falha_atualizacao": True,
     },
+    # Fase 7 — Pagamentos que não se repetem (dividendos especiais, empresas que (re)começam a pagar).
+    # A repetição mede-se até ao último pagamento (o atraso é tratado à parte, pelo "atrasado").
+    "recorrencia": {
+        "ativa": True,
+        "min_pagamentos_24m": 3,  # ≥ 3 pagamentos nos 24 meses até ao último → recorrente
+        "meses_intervalo_recorrente": 18,  # ou o pagamento anterior até 18 meses antes
+        "meses_intervalo_com_falhas": 26,  # falhou um ano (até 26 meses) mas pagava antes…
+        "anos_com_pagamento_antes": 3,  # …em pelo menos 3 anos dos 5 anteriores → "com falhas"
+        "meses_historico_minimo": 24,  # dados do Yahoo mais curtos → "histórico insuficiente"
+        # histórico insuficiente com ≥ 2 pagamentos de ritmo e valores coerentes: mantém o yield,
+        # mas os pontos de rendimento ficam limitados a este máximo (0–100)
+        "limite_rendimento_historico_curto": 50,
+        "coerencia_ritmo": 1.6,  # maior intervalo ÷ menor intervalo
+        "coerencia_valores": 0.5,  # desvio máximo de cada valor face à mediana
+    },
     # Fase 7 — Qualidade do preço (o Yahoo às vezes dá uma cotação parada há anos).
     "qualidade": {
         # cotação recente mas mais longe do que isto do último fecho → "preço duvidoso"

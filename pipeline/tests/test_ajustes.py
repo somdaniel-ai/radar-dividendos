@@ -121,6 +121,8 @@ def test_canadiana_avaliada_pela_cotacao_da_xtb():
     assert r["cotacao_xtb"]["simbolo"] == "RCI" and r["cotacao_xtb"]["moeda"] == "USD"
     assert r["cotacao_xtb"]["preco_eur"] == pytest.approx(10.50 * 0.91)
     # sem cotação própria, a cotação XTB é a principal
-    r2 = analisar({**base, "ticker_yahoo": "RCI"}, _precos(), div, {**perfil, "moeda": "USD", "preco": 10.5},
+    # (histórico coerente com o preço: um preço longe do último fecho seria "duvidoso")
+    r2 = analisar({**base, "ticker_yahoo": "RCI"}, _precos().assign(close=10.5, adjclose=10.5, high=10.6, low=10.4),
+                  div, {**perfil, "moeda": "USD", "preco": 10.5},
                   0.91, hoje, P)["resumo"]
     assert r2["cotacao_xtb"]["simbolo"] == "RCI" and r2["cotacao_xtb"]["preco_eur"] == pytest.approx(10.5 * 0.91)

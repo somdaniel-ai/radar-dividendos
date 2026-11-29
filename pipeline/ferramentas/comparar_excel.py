@@ -19,8 +19,8 @@ sys.path.insert(0, str(RAIZ / "pipeline"))
 
 from importar_excel import EXCEL, ler_lista_acoes, para_universo  # noqa: E402
 
-PADRAO = ["CABO.US", "NLY.US", "AGNC.US", "OXSQ.US", "KO.US", "JNJ.US", "O.US", "ALV.DE",
-          "NOS.PT", "ABDN.UK", "TU.US"]
+PADRAO = ["WHR.US", "ARR.US", "ABR.US", "PSEC.US", "PEP.US", "EIX.US", "OHI.US", "MUV2.DE",
+          "RAM.PT", "NOVN.CH", "ENB.US"]
 
 
 def _num(x, casas=2, pct=False):

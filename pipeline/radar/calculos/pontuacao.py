@@ -41,10 +41,13 @@ def armadilhas(yield_liquido: float | None, payout: float | None, variacao_12m: 
 
 def pontuacao(yield_liquido: float | None, nivel: int, met: dict, preco_eur: float | None,
               justo_eur: float | None, posicao_52s: float | None, lista_armadilhas: list,
-              p_pont: dict) -> dict:
-    """Pontuação 0–100 = pesos × (rendimento, consistência, preço) − penalização."""
+              p_pont: dict, limite_rendimento: float | None = None) -> dict:
+    """Pontuação 0–100 = pesos × (rendimento, consistência, preço) − penalização.
+    `limite_rendimento` (0–100): máximo dos pontos de rendimento (ex.: histórico curto)."""
     lo, hi = p_pont["yield_minimo"], p_pont["yield_maximo"]
     rend = _limitar((yield_liquido - lo) / (hi - lo)) if yield_liquido is not None and hi > lo else 0.0
+    if limite_rendimento is not None:
+        rend = min(rend, limite_rendimento / 100)
 
     if nivel == 0:
         # dividendo possivelmente suspenso ou sem dados: o yield não é real

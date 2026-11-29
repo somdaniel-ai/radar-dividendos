@@ -72,3 +72,16 @@ describe('Atualizar preços', () => {
     expect(diasValidade('lixo', agora)).toBeNull()
   })
 })
+
+describe('preço duvidoso no ⟳', () => {
+  it('o ranking usa o preço prudente, mas a carteira não muda', () => {
+    const q: PrecosAgora = { em: '2026-11-28T15:00:00Z', precos: {
+      'EURUSD=X': { preco: 1.25, moeda: 'USD', anterior: null, hora: null },
+      SQ: { preco: 13, moeda: 'USD', anterior: 10, hora: null, estado: 'duvidoso' },
+    } }
+    const [a] = aplicarPrecos([acao({ ticker_yahoo: 'SQ', moeda: 'USD', cotacao_xtb: { simbolo: 'SQ', moeda: 'USD', preco: 10, variacao_dia: 0, cambio_eur: 0.8, preco_eur: 8 } })], q)
+    expect(a.preco).toBe(13)
+    expect(a.cotacao_xtb.preco).toBe(10)
+    expect(a.cotacao_xtb.preco_eur).toBe(8)
+  })
+})

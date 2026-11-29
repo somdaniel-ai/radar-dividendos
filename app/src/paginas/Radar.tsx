@@ -29,6 +29,8 @@ interface Filtros {
   soAbaixoJustoHist: boolean
   esconderArmadilhas: boolean
   esconderForaBatentes: boolean
+  /** só os pagamentos que não se repetem (para acompanhar quem recomeça a pagar) */
+  soNaoRecorrentes?: boolean
 }
 
 const FILTROS_PADRAO: Filtros = {
@@ -129,8 +131,11 @@ export function Radar({ soFavoritos = false }: { soFavoritos?: boolean }) {
       if (f.soAbaixoJusto && !a.abaixo_preco_justo) return false
       if (f.soAbaixoJustoHist && !a.abaixo_preco_justo_historico) return false
       if (f.esconderArmadilhas && a.armadilhas.length) return false
+      // pagamentos que não se repetem: o yield é 0, por isso o limite de yield não se aplica aqui
+      if (f.soNaoRecorrentes) return !!a.recorrencia && !a.recorrencia.anualizar
       // na carteira mostra-se sempre o que tem, mesmo fora dos limites de yield
-      if (f.esconderForaBatentes && a.fora_batentes && f.categoria !== CARTEIRA) return false
+      // (e quem pesquisa um nome quer encontrá-lo, mesmo fora dos limites)
+      if (f.esconderForaBatentes && a.fora_batentes && f.categoria !== CARTEIRA && !t) return false
       return true
     })
   }, [acoes, f, soFavoritos, favoritos, naCarteira])
@@ -359,9 +364,10 @@ export function Radar({ soFavoritos = false }: { soFavoritos?: boolean }) {
               ['soAbaixoJustoHist', 'Só abaixo do preço justo histórico'],
               ['esconderArmadilhas', 'Esconder armadilhas'],
               ['esconderForaBatentes', 'Esconder fora dos limites de yield'],
+              ['soNaoRecorrentes', 'Só pagamentos não recorrentes'],
             ] as const).map(([k, t]) => (
-              <label key={k} className="flex items-center gap-2">
-                <input type="checkbox" checked={f[k]} onChange={e => muda(k, e.target.checked)} className="size-4" />
+              <label key={k} className="flex items-center gap-2" data-filtro={k}>
+                <input type="checkbox" checked={!!f[k]} onChange={e => muda(k, e.target.checked)} className="size-4" />
                 {t}
               </label>
             ))}

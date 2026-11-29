@@ -39,6 +39,12 @@ export function Estrela({ ativa, onClick, tamanho = 'text-xl' }: { ativa: boolea
 const ICONES: Record<string, string> = {
   yield_alto: '🔥', payout: '💸', queda_preco: '📉', atraso: '⏰', devolucao_capital: '↩️', imposto_pais: '🧾',
   possivel_extra: '❓',
+  // pagamentos que não se repetem / histórico curto
+  recorrencia_nao_recorrente: '1️⃣', recorrencia_historico_insuficiente: '⏳', recorrencia_com_falhas: '🕳️',
+  pagamento_repetido: '🔁',
+  // qualidade do preço
+  preco_cotacao_antiga: '🕰️', preco_sem_cotacao: '🕰️', preco_corrigido_moeda: '💱', preco_duvidoso: '❔',
+  preco_xtb_antigo: '🕰️', fora_do_ranking: '⛔',
 }
 
 export function IconesSinais({ sinais }: { sinais: Sinal[] }) {

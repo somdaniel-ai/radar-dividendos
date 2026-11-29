@@ -4,7 +4,11 @@
 import type { Acao } from '../tipos'
 import { obterCliente } from './supabase'
 
-export interface Cotacao { preco: number; moeda: string | null; anterior: number | null; hora: string | null }
+export interface Cotacao {
+  preco: number; moeda: string | null; anterior: number | null; hora: string | null
+  /** 'duvidoso' = cotação longe do último fecho: o preço é o mais alto dos dois (prudente para o ranking) */
+  estado?: 'ok' | 'sem_cotacao' | 'cotacao_antiga' | 'duvidoso'
+}
 export interface PrecosAgora { em: string; precos: Record<string, Cotacao> }
 
 export const CHAVE_PRECOS = 'radar.precos'
@@ -50,7 +54,8 @@ export function aplicarPrecos(acoes: Acao[], p: PrecosAgora | null): Acao[] {
     const x = a.cotacao_xtb
     const cx = x?.simbolo ? p.precos[x.simbolo] : undefined
     const usar = c && c.moeda === a.moeda
-    const usarX = cx && x && cx.moeda === x.moeda
+    // num preço duvidoso, a carteira não usa o preço prudente (mostraria lucro a mais): fica a cotação anterior
+    const usarX = cx && x && cx.moeda === x.moeda && cx.estado !== 'duvidoso'
     if (!usar && !usarX) return a
     const novo: Acao = { ...a, preco_agora_em: p.em }
     if (usar) {

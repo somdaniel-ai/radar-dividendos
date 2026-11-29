@@ -170,7 +170,12 @@ export function TabelaPosicoes({ posicoes, apagar }: { posicoes: Posicao[]; apag
     }),
     col.accessor(l => l.preco_atual ?? NUM, {
       id: 'c_patual', header: 'Preço atual', sortDescFirst: true,
-      cell: c => { const l = c.row.original; return l.preco_atual != null ? moeda(l.preco_atual, l.moeda_preco) : '—' },
+      cell: c => {
+        const l = c.row.original
+        const nota = l.p.acao?.cotacao_xtb?.nota
+        if (l.preco_atual == null) return '—'
+        return <>{moeda(l.preco_atual, l.moeda_preco)}{nota && <span title={nota} aria-label={nota} data-preco-duvidoso> ⚠️</span>}</>
+      },
     }),
     col.accessor(l => l.p.valor_eur ?? NUM, { id: 'c_valor', header: 'Valor atual', sortDescFirst: true, cell: c => <b>{euros(c.row.original.p.valor_eur)}</b> }),
     col.accessor(l => l.p.lucro_eur ?? NUM, { id: 'c_ganho', header: 'Ganho/perda', sortDescFirst: true, cell: c => <Ganho p={c.row.original.p} /> }),

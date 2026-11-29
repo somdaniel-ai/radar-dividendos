@@ -71,6 +71,8 @@ export interface Acao {
     variacao_dia: number | null
     cambio_eur: number | null
     preco_eur: number | null
+    /** preço duvidoso: a carteira usa o último fecho confirmado (o preço prudente fica para o ranking) */
+    nota?: string
   }
   dividendo: {
     ultimo: number | null
@@ -134,8 +136,20 @@ export interface Acao {
   preco_qualidade?: PrecoQualidade
   /** primeira data com preços (para as barras "5 anos" e "Desde sempre") */
   precos_desde?: string | null
+  /** repetição dos pagamentos: "não recorrente" e "histórico insuficiente" não se anualizam */
+  recorrencia?: Recorrencia
   /** fora do ranking: preço desatualizado ou já não negociada (abre pela pesquisa, Favoritos e Carteira) */
   fora_do_ranking?: 'desatualizado' | 'nao_negociada'
+}
+
+export interface Recorrencia {
+  estado: 'recorrente' | 'com_falhas' | 'historico_insuficiente' | 'nao_recorrente'
+  motivo: 'unico' | 'recomecou' | 'irregular' | 'falhou_um_ano' | 'um_pagamento' | 'incoerente' | 'coerente' | 'repetido' | null
+  anualizar: boolean
+  limite_rendimento: number | null
+  texto: string | null
+  anos_pausa?: number | null
+  repetido_em?: string[]
 }
 
 export interface PrecoQualidade {

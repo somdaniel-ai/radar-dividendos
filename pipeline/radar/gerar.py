@@ -26,7 +26,7 @@ import requests
 from . import alertas as al
 from . import decisoes as dec
 from . import universo as uni
-from . import qualidade, xtb
+from . import qualidade, recorrencia, xtb
 from .agenda import Triagem
 from .analisar import analisar
 from .supabase_config import URL_APP
@@ -209,13 +209,17 @@ def _cotacao_xtb(f: Fornecedor, cache: Cache, item: dict, agora: dt.datetime) ->
 def _controlos(resumos: list[dict]) -> dict:
     """Contagens do controlo de qualidade dos preços (vão para o meta.json, que é público)."""
     c = {"cotacao_antiga": 0, "sem_cotacao": 0, "corrigido_moeda": 0, "duvidoso": 0,
-         "preco_desatualizado": 0, "nao_negociada": 0, "fora_do_intervalo": 0}
+         "preco_desatualizado": 0, "nao_negociada": 0, "fora_do_intervalo": 0,
+         "nao_recorrente": 0, "historico_insuficiente": 0}
     for r in resumos:
         e = (r.get("preco_qualidade") or {}).get("estado")
         if e == "desatualizado":
             c["preco_desatualizado"] += 1
         elif e in c:
             c[e] += 1
+        er = (r.get("recorrencia") or {}).get("estado")
+        if er in ("nao_recorrente", "historico_insuficiente") and r.get("pagou_recentemente"):
+            c[er] += 1
         pos = (r.get("posicao") or {}).get("52s")
         if pos is not None and (pos < -0.02 or pos > 1.02):
             c["fora_do_intervalo"] += 1
@@ -453,6 +457,19 @@ def executar(saida: Path, tickers: list[str] | None = None, limite: int | None =
         except (ValueError, TypeError):
             idade = 99
         resultado[t] = {**a, "desatualizado": t in com_erro or idade > 2}
+    # o mesmo pagamento (data e valor) em ações sem repetição (ex.: fusão): tratado como especial
+    pp_ = p["pontuacao"]
+    peso_rend = pp_["peso_rendimento"] / ((pp_["peso_rendimento"] + pp_["peso_consistencia"] + pp_["peso_preco"]) or 1)
+    antes = {t: len(r.get("avisos", [])) for t, r in novos.items()}
+    n_rep = recorrencia.marcar_repetidos(list(resultado.values()), peso_rend)
+    for t, r in novos.items():
+        if len(r.get("avisos", [])) != antes[t]:
+            ficheiro = saida / "acoes" / f"{t}.json"
+            detalhe = _ler_json(ficheiro, None)
+            if detalhe:
+                detalhe.update(avisos=r["avisos"], recorrencia=r["recorrencia"], pontuacao=r["pontuacao"])
+                _escrever(ficheiro, detalhe)
+
     # as que estão fora do ranking (preço desatualizado) vão para o fim, sem posição
     resumos = sorted(resultado.values(), key=lambda x: (bool(x.get("fora_do_ranking")), -x["pontuacao"]["total"]))
     i = 0
@@ -463,6 +480,7 @@ def executar(saida: Path, tickers: list[str] | None = None, limite: int | None =
             i += 1
             r["posicao_ranking"] = i
     controlos = _controlos(resumos)
+    controlos["pagamento_repetido"] = n_rep
     if any(controlos[k] for k in ("duvidoso", "preco_desatualizado", "nao_negociada", "fora_do_intervalo")):
         log.warning("Controlo dos preços: %s", ", ".join(f"{k}={v}" for k, v in controlos.items() if v))
     else:

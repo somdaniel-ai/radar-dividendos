@@ -6,7 +6,7 @@ import math
 
 import pandas as pd
 
-from . import qualidade
+from . import qualidade, recorrencia
 from .calculos import categoria, consistencia, frequencia, pagamentos, pontuacao, precos, rendimento
 from .parametros import PARAMETROS_PADRAO
 
@@ -95,6 +95,13 @@ def analisar(base: dict, df_precos: pd.DataFrame, dividendos: pd.Series, perfil:
 
     da = rendimento.dividendo_anual(normais, div, freq["pagamentos_ano"], hoje,
                                     p["rendimento"]["metodo_dividendo_anual"])
+    # pagamentos que não se repetem (dividendo especial, (re)começou a pagar): não se anualizam
+    desde_precos = df_precos.index[0].date() if (df_precos is not None and len(df_precos)) else None
+    rec = recorrencia.avaliar(div, desde_precos, hoje, p.get("recorrencia") or PARAMETROS_PADRAO["recorrencia"])
+    if not rec["anualizar"]:
+        da["anual"] = 0.0
+    if rec["texto"]:
+        avisos.append({"codigo": "recorrencia_" + rec["estado"], "texto": rec["texto"]})
     anual_eur = da["anual"] * fx if fx else None
     imposto = rendimento.taxa_imposto(perfil.get("pais"), p["impostos"])
     y = rendimento.yields(anual_eur or 0.0, preco_eur, imposto["taxa"])
@@ -112,8 +119,13 @@ def analisar(base: dict, df_precos: pd.DataFrame, dividendos: pd.Series, perfil:
     if cotacao_xtb and cotacao_xtb.get("preco") is not None and not cx_antiga:
         cx = {k: v for k, v in cotacao_xtb.items() if k != "hora_cotacao"}
     else:
-        cx = {"simbolo": base["ticker_yahoo"], "preco": preco, "moeda": perfil.get("moeda"),
-              "variacao_dia": var_dia, "cambio_eur": fx}
+        # na Carteira conta o último fecho confirmado: num "preço duvidoso", o preço prudente (o mais
+        # alto, para o ranking) mostraria um lucro a mais
+        duv = vp["estado"] == "duvidoso" and vp["fecho"] is not None
+        cx = {"simbolo": base["ticker_yahoo"], "preco": vp["fecho"] if duv else preco, "moeda": perfil.get("moeda"),
+              "variacao_dia": None if duv else var_dia, "cambio_eur": fx}
+        if duv:
+            cx["nota"] = "Preço duvidoso: a carteira usa o último fecho confirmado."
         if cx_antiga:
             avisos.append({"codigo": "preco_xtb_antigo", "texto": (
                 f"A cotação da linha da XTB ({cotacao_xtb.get('simbolo')}) no Yahoo é antiga: "
@@ -156,7 +168,8 @@ def analisar(base: dict, df_precos: pd.DataFrame, dividendos: pd.Series, perfil:
 
     arm = pontuacao.armadilhas(y["liquido"], perfil.get("payout"), var12, atrasado, pt, cat)
     bat = pontuacao.fora_batentes(y["liquido"], pt)
-    pont = pontuacao.pontuacao(y["liquido"], niv["nivel"], met, preco_eur, justo_pont_eur, pos.get("52s"), arm, pt)
+    pont = pontuacao.pontuacao(y["liquido"], niv["nivel"], met, preco_eur, justo_pont_eur, pos.get("52s"), arm, pt,
+                               rec["limite_rendimento"])
 
     limite = pd.Timestamp(hoje) - pd.DateOffset(months=p["universo"]["meses_sem_dividendo_para_excluir"])
     pagou_recente = bool(len(div) and div.index[-1] > limite)
@@ -187,7 +200,7 @@ def analisar(base: dict, df_precos: pd.DataFrame, dividendos: pd.Series, perfil:
         "variacao_12m": _r(var12),
         "cotacao_xtb": {"simbolo": cx.get("simbolo"), "preco": _r(cx.get("preco")), "moeda": cx.get("moeda"),
                         "variacao_dia": _r(cx.get("variacao_dia")), "cambio_eur": _r(cx.get("cambio_eur"), 8),
-                        "preco_eur": _r(cx.get("preco_eur"))},
+                        "preco_eur": _r(cx.get("preco_eur")), **({"nota": cx["nota"]} if cx.get("nota") else {})},
         "dividendo": {
             "ultimo": _r(da["ultimo"]),
             "ultimo_data": _data(ultima),
@@ -245,6 +258,8 @@ def analisar(base: dict, df_precos: pd.DataFrame, dividendos: pd.Series, perfil:
         "fora_batentes": bat,
         "pontuacao": pont,
         "pagou_recentemente": pagou_recente,
+        # repetição dos pagamentos (ver recorrencia.py); a app respeita o "não anualizar"
+        "recorrencia": rec,
     }
 
     detalhe = {

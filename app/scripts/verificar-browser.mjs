@@ -801,6 +801,32 @@ if (!process.env.VERIFICAR_SO || process.env.VERIFICAR_SO.split(',').includes('a
   }
 }
 
+// ——— Pagamentos que não se repetem: filtro no Radar e aviso na página da ação ———
+{
+  const nr = radar.acoes.find(a => a.recorrencia && !a.recorrencia.anualizar && !a.fora_do_ranking)
+  if (nr) {
+    for (const [nome, largura] of [['nao-recorrentes-pc', 1280], ['nao-recorrentes-telemovel', 390]]) {
+      await verificar(nome, '#/', {
+        largura, altura: largura < 500 ? 844 : 800, espera: 'main',
+        armazenamento: { 'radar.filtros': JSON.stringify({ soNaoRecorrentes: true, esconderForaBatentes: true }) },
+        extra: async (p, erros) => {
+          await p.waitForSelector('a[href*="/acao/"]', { state: 'attached', timeout: 30000 }).catch(() => erros.push('o filtro "Só pagamentos não recorrentes" não mostrou nenhuma ação'))
+          const links = await p.locator('a[href*="/acao/"]').evaluateAll(l => l.map(a => decodeURIComponent(a.getAttribute('href').split('/acao/')[1])))
+          const errados = links.filter(t => { const a = radar.acoes.find(x => x.ticker === t); return a && (!a.recorrencia || a.recorrencia.anualizar) })
+          if (errados.length) erros.push(`o filtro mostrou ações recorrentes: ${[...new Set(errados)].slice(0, 3).join(', ')}`)
+          if (!links.includes(nr.ticker)) erros.push(`${nr.ticker} não aparece com o filtro`)
+          await p.screenshot({ path: `${PASTA}/${nome}.png` })
+          await p.goto(`${BASE}#/acao/${encodeURIComponent(nr.ticker)}`)
+          await p.waitForSelector('[data-avisos-acao]')
+          const t = await p.locator('[data-avisos-acao]').innerText()
+          if (!/não é anualizado|volta a contar|Histórico insuficiente/.test(t)) erros.push(`${nr.ticker}: a página não explica o pagamento não recorrente`)
+          if ((await p.evaluate(() => document.documentElement.scrollWidth)) > largura) erros.push(`scroll para o lado: ${await quemSai(p, largura)}`)
+        },
+      })
+    }
+  }
+}
+
 // ——— Primeira abertura (rede lenta, nada guardado): mensagem logo no HTML e barra de progresso ———
 if (!process.env.VERIFICAR_SO || process.env.VERIFICAR_SO.split(',').includes('primeira-abertura')) {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' })
