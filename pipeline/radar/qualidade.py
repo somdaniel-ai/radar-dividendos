@@ -48,13 +48,14 @@ def validar_preco(cotacao: float | None, hora_cotacao, df_precos: pd.DataFrame |
     """Escolhe o preço a usar. Devolve {preco, variacao_dia (None = manter a do Yahoo), estado,
     nota, cotacao, hora_cotacao, fecho, data_fecho}."""
     hora = _data(hora_cotacao)
-    fecho = data_fecho = fecho_ant = None
+    fecho = data_fecho = fecho_ant = data_ant = None
     if df_precos is not None and len(df_precos):
         c = df_precos["close"].dropna()
         c = c[c > 0]
         if len(c):
             fecho, data_fecho = float(c.iloc[-1]), c.index[-1].date()
-            fecho_ant = float(c.iloc[-2]) if len(c) > 1 else None
+            if len(c) > 1:
+                fecho_ant, data_ant = float(c.iloc[-2]), c.index[-2].date()
     var_fecho = (fecho / fecho_ant - 1) if (fecho and fecho_ant) else None
     out = {"preco": cotacao, "variacao_dia": None, "estado": "ok", "nota": None, "cotacao": cotacao,
            "hora_cotacao": hora.isoformat() if hora else None, "fecho": fecho,
@@ -74,21 +75,25 @@ def validar_preco(cotacao: float | None, hora_cotacao, df_precos: pd.DataFrame |
                            f"usado o último fecho ({_num(fecho)}, {_fmt(data_fecho)}).")
         return out
 
-    r = cotacao / fecho
+    # com a bolsa aberta (ou logo a seguir ao fecho), a última vela diária é a do próprio dia e tem
+    # o mesmo valor da cotação: compara-se com o fecho da SESSÃO ANTERIOR. (Os fechos do Yahoo vêm
+    # ajustados aos desdobramentos; um desdobramento recente obriga a recarregar o histórico.)
+    usa_ant = bool(hora is not None and hora == data_fecho and fecho_ant)
+    ref, data_ref = (fecho_ant, data_ant) if usa_ant else (fecho, data_fecho)
+    r = cotacao / ref
     if abs(r - 1) <= q["limite_diferenca_preco"]:
         return out
     tol = q.get("tolerancia_fator", 0.03)
     for fator in (100.0, 0.01):
         if abs(r / fator - 1) <= tol:
-            out.update(preco=fecho, variacao_dia=var_fecho, estado="corrigido_moeda",
-                       nota=f"A cotação do Yahoo ({_num(cotacao)}) estava noutra unidade (×{_num(fator)}): "
-                            f"usado o último fecho ({_num(fecho)}).")
+            out.update(preco=cotacao / fator if usa_ant else fecho, variacao_dia=None, estado="corrigido_moeda",
+                       nota=f"A cotação do Yahoo ({_num(cotacao)}) estava noutra unidade (×{_num(fator)}): corrigida.")
             return out
     desdobramento = next((k for k in (2, 3, 4, 5, 10, 20) if abs(r * k - 1) <= tol or abs(r / k - 1) <= tol), None)
-    alto = max(cotacao, fecho)
-    out.update(preco=alto, variacao_dia=None if alto == cotacao else var_fecho, estado="duvidoso",
-               nota=(f"Preço duvidoso: o Yahoo dá {_num(cotacao)} agora e {_num(fecho)} no último fecho "
-                     f"({_fmt(data_fecho)})" + (f", talvez por um desdobramento (×{desdobramento})" if desdobramento else "")
+    alto = max(cotacao, ref)
+    out.update(preco=alto, variacao_dia=None, estado="duvidoso", fecho=ref, data_fecho=data_ref.isoformat(),
+               nota=(f"Preço duvidoso: o Yahoo dá {_num(cotacao)} agora e {_num(ref)} no fecho anterior "
+                     f"({_fmt(data_ref)})" + (f", talvez por um desdobramento (×{desdobramento})" if desdobramento else "")
                      + ". Para não subir no ranking por engano, conta o mais alto."))
     return out
 

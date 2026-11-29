@@ -399,7 +399,9 @@ export function ProvedorApp({ children }: { children: ReactNode }) {
     gravar(CHAVE_PRECOS, novo)
     setPrecosGuardados(novo)
     const atualizadas = aplicarPrecos(lista, novo).filter(a => a.preco_agora_em).length
-    return { atualizadas, pedidas: Math.min(lista.length, MAXIMO_ACOES), falhados: r.falhados ?? [] }
+    // preços desatualizados (a ação pode já não negociar) não se aplicam: contam como falhados
+    const velhos = lista.filter(a => novo.precos[a.ticker_yahoo]?.estado === 'desatualizado').map(a => a.ticker)
+    return { atualizadas, pedidas: Math.min(lista.length, MAXIMO_ACOES), falhados: [...(r.falhados ?? []), ...velhos] }
   }, [radar, naCarteira, favoritos])
 
   const aCarregar = !erro && (!radar || !params)

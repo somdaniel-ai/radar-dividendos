@@ -81,7 +81,8 @@ export function datasAcao(a: AcaoCalculada, hoje: string, ate: string) {
   // estimadas: a partir da data ex mais recente conhecida (a anunciada ou a última do histórico)
   const freq = a.pagamentos_ano
   const base = [exAnunciada, p.ultimo_ex].filter((x): x is string => !!x).sort().at(-1)
-  if (freq > 0 && base && 12 % freq === 0) {
+  // pagamentos que não se repetem (especial, (re)começou a pagar, histórico curto): sem estimativas
+  if (freq > 0 && base && 12 % freq === 0 && a.recorrencia?.anualizar !== false) {
     const passo = 12 / freq
     for (let k = 1; k <= 12 * 4; k++) {
       const ex = somarMeses(base, passo * k)

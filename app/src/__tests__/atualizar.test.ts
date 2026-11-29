@@ -85,3 +85,16 @@ describe('preço duvidoso no ⟳', () => {
     expect(a.cotacao_xtb.preco_eur).toBe(8)
   })
 })
+
+describe('preço desatualizado no ⟳', () => {
+  it('não se aplica nem ao ranking nem à carteira', () => {
+    const q: PrecosAgora = { em: '2026-11-28T15:00:00Z', precos: {
+      'EURUSD=X': { preco: 1.25, moeda: 'USD', anterior: null, hora: null },
+      VEL: { preco: 2.32, moeda: 'USD', anterior: null, hora: null, estado: 'desatualizado' },
+    } }
+    const [a] = aplicarPrecos([acao({ ticker_yahoo: 'VEL', moeda: 'USD', preco: 3, cotacao_xtb: { simbolo: 'VEL', moeda: 'USD', preco: 3, variacao_dia: 0, cambio_eur: 0.8, preco_eur: 2.4 } })], q)
+    expect(a.preco).toBe(3)
+    expect(a.cotacao_xtb.preco).toBe(3)
+    expect(a.preco_agora_em).toBeUndefined()
+  })
+})

@@ -121,3 +121,37 @@ def test_preco_duvidoso_carteira_usa_o_fecho():
     assert r["preco"] == 13.0  # prudente: yield mais baixo no ranking
     assert r["cotacao_xtb"]["preco"] == 10.0 and r["cotacao_xtb"]["preco_eur"] == pytest.approx(9.0)
     assert "último fecho" in r["cotacao_xtb"]["nota"]
+
+
+def _com_hoje(ultimo_anterior: float, hoje_valor: float, dia="2026-11-30"):
+    """Histórico com a vela do próprio dia (bolsa aberta): a última vela tem o valor da cotação."""
+    df = _fechos(ultimo_anterior, ate="2026-11-27")
+    extra = pd.DataFrame({"close": [hoje_valor], "adjclose": [hoje_valor], "high": [hoje_valor], "low": [hoje_valor]},
+                         index=pd.to_datetime([dia]))
+    return pd.concat([df, extra])
+
+
+def test_bolsa_aberta_compara_com_a_sessao_anterior():
+    # a vela de hoje (24,0) é igual à cotação: comparar com ela nunca dispararia
+    v = qualidade.validar_preco(24.0, "2026-11-30T14:00:00+00:00", _com_hoje(32.2, 24.0), Q)
+    assert v["estado"] == "duvidoso" and v["preco"] == 32.2  # prudente só nesse dia
+    assert v["fecho"] == 32.2 and v["data_fecho"] == "2026-11-27"  # a carteira usa o fecho confirmado
+    # subida normal com a bolsa aberta: fica
+    assert qualidade.validar_preco(33.0, "2026-11-30T14:00:00+00:00", _com_hoje(32.2, 33.0), Q)["estado"] == "ok"
+
+
+def test_queda_verdadeira_deixa_de_ser_duvidosa_no_dia_seguinte():
+    df = pd.concat([_com_hoje(32.2, 24.0), pd.DataFrame({"close": [23.8], "adjclose": [23.8], "high": [23.8], "low": [23.8]},
+                                                        index=pd.to_datetime(["2026-12-01"]))])
+    assert qualidade.validar_preco(23.8, "2026-12-01T14:00:00+00:00", df, Q)["estado"] == "ok"
+
+
+def test_desdobramento_com_historico_ajustado_nao_e_duvidoso():
+    # desdobramento 1:2 hoje; o histórico recarregado já vem dividido por 2
+    v = qualidade.validar_preco(16.2, "2026-11-30T14:00:00+00:00", _com_hoje(16.1, 16.2), Q)
+    assert v["estado"] == "ok"
+
+
+def test_fim_de_semana_cotacao_de_sexta():
+    v = qualidade.validar_preco(32.2, "2026-11-27T21:00:00+00:00", _fechos(32.2, anterior=32.05), Q)
+    assert v["estado"] == "ok" and v["preco"] == 32.2

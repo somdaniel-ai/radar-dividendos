@@ -22,6 +22,13 @@ describe('calendário', () => {
     expect(somarMeses('2026-12-15', -1)).toBe('2026-11-15')
   })
 
+  it('pagamento não recorrente: sem datas estimadas (as anunciadas continuam)', () => {
+    const a = { ...acao({ proxima_ex_anunciada: '2026-12-01' }), recorrencia: { anualizar: false } } as unknown as AcaoCalculada
+    const d = datasAcao(a, '2026-11-26', '2027-11-26')
+    expect(d.map(x => x.data)).toEqual(['2026-12-01'])
+    expect(d[0].confirmada).toBe(true)
+  })
+
   it('trimestral sem datas anunciadas: 4 datas ex estimadas num ano, sem pagamentos', () => {
     const d = datasAcao(acao(), '2026-11-26', '2027-11-26')
     expect(d.map(x => x.data)).toEqual(['2027-02-10', '2027-05-10', '2027-08-10', '2027-11-10'])

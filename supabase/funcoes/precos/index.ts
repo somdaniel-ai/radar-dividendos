@@ -37,45 +37,75 @@ async function eDono(req: Request): Promise<boolean> {
 }
 
 // O Yahoo às vezes devolve em regularMarketPrice uma cotação parada há anos (ex.: linhas da
-// Bolsa de Londres com cotação de 2022). Por isso pedem-se os últimos dias e confirma-se com o
-// último fecho, como faz o motor de dados (pipeline/radar/qualidade.py).
+// Bolsa de Londres com cotação de 2022), ou de uma ação que já não negoceia. Por isso pede-se o
+// último mês de fechos e confirma-se, como faz o motor de dados (pipeline/radar/qualidade.py):
+//   - cotação sem hora, ou mais antiga do que o último fecho → usa-se o último fecho;
+//   - preço (cotação ou fecho) com mais de 5 dias úteis → "desatualizado" (a app não o aplica);
+//   - cotação a mais de 15% do fecho da SESSÃO ANTERIOR (com a bolsa aberta, a última vela diária
+//     é a do próprio dia e tem o mesmo valor da cotação) → "duvidoso": conta o mais alto.
+// Os fechos do Yahoo já vêm ajustados aos desdobramentos.
 const LIMITE_DIFERENCA = 0.15
+const DIAS_UTEIS_DESATUALIZADO = 5
 
-async function cotacao(simbolo: string) {
-  const url = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(simbolo)}?range=5d&interval=1d`
-  const r = await fetch(url, { headers: { 'User-Agent': 'Mozilla/5.0', Accept: 'application/json' } })
-  if (!r.ok) throw new Error(`Yahoo ${r.status}`)
-  const res = (await r.json())?.chart?.result?.[0]
+const dia = (s: number) => new Date(s * 1000).toISOString().slice(0, 10)
+
+/** Dias úteis (seg-sex) desde a data `de` até hoje (feriados: há a folga de 5 dias). */
+export function diasUteisAte(de: string, hoje: string): number {
+  let n = 0
+  const d = new Date(de + 'T12:00:00Z')
+  const fim = new Date(hoje + 'T12:00:00Z')
+  while (d < fim) {
+    d.setUTCDate(d.getUTCDate() + 1)
+    const s = d.getUTCDay()
+    if (s !== 0 && s !== 6) n++
+  }
+  return n
+}
+
+type Estado = 'ok' | 'sem_cotacao' | 'cotacao_antiga' | 'duvidoso' | 'desatualizado'
+interface Resultado { preco: number; moeda: string | null; anterior: number | null; hora: string | null; estado: Estado }
+
+/** Escolhe o preço a partir da resposta do "chart" do Yahoo (separado para se poder testar). */
+export function escolher(res: any, hoje: string): Resultado {
   const m = res?.meta
   if (!m) throw new Error('sem preço')
-  // últimos fechos com data
   const t: number[] = res.timestamp ?? []
   const c: (number | null)[] = res.indicators?.quote?.[0]?.close ?? []
   const fechos = t.map((x, i) => [x, c[i]] as const).filter(([, v]) => typeof v === 'number' && v > 0) as [number, number][]
   const ult = fechos[fechos.length - 1]
   const ant = fechos[fechos.length - 2]
-  const dia = (s: number) => new Date(s * 1000).toISOString().slice(0, 10)
-  const cot = typeof m.regularMarketPrice === 'number' ? m.regularMarketPrice as number : null
+  const cot = typeof m.regularMarketPrice === 'number' && m.regularMarketPrice > 0 ? m.regularMarketPrice as number : null
   const horaCot = typeof m.regularMarketTime === 'number' ? m.regularMarketTime as number : null
   const moeda = (m.currency ?? null) as string | null
+  const velho = (d: string) => diasUteisAte(d, hoje) > DIAS_UTEIS_DESATUALIZADO
+
   if (!ult) {
+    // sem fechos no último mês: só se aceita uma cotação com hora recente
     if (cot == null) throw new Error('sem preço')
-    return { preco: cot, moeda, anterior: (m.chartPreviousClose ?? m.previousClose ?? null) as number | null,
-      hora: horaCot ? new Date(horaCot * 1000).toISOString() : null, estado: 'ok' }
+    const hora = horaCot ? new Date(horaCot * 1000).toISOString() : null
+    const estado: Estado = horaCot && !velho(dia(horaCot)) ? 'ok' : 'desatualizado'
+    return { preco: cot, moeda, anterior: null, hora, estado }
   }
-  // sem cotação, ou cotação mais antiga do que o último fecho: usa-se o fecho
-  if (cot == null || (horaCot != null && dia(horaCot) < dia(ult[0]))) {
-    return { preco: ult[1], moeda, anterior: ant?.[1] ?? null, hora: new Date(ult[0] * 1000).toISOString(),
-      estado: cot == null ? 'sem_cotacao' : 'cotacao_antiga' }
+  // sem cotação, sem hora, ou cotação mais antiga do que o último fecho: usa-se o fecho
+  if (cot == null || horaCot == null || dia(horaCot) < dia(ult[0])) {
+    const estado: Estado = velho(dia(ult[0])) ? 'desatualizado' : cot == null || horaCot == null ? 'sem_cotacao' : 'cotacao_antiga'
+    return { preco: ult[1], moeda, anterior: ant?.[1] ?? null, hora: new Date(ult[0] * 1000).toISOString(), estado }
   }
-  // fecho da sessão anterior à da cotação (com range=5d, o chartPreviousClose é de antes dos 5 dias)
-  const anterior = (dia(horaCot ?? ult[0]) > dia(ult[0]) ? ult[1] : ant?.[1] ?? null) as number | null
-  const hora = horaCot ? new Date(horaCot * 1000).toISOString() : null
-  // recente mas muito longe do último fecho: sem certeza, conta o mais alto (yield mais baixo)
-  if (Math.abs(cot / ult[1] - 1) > LIMITE_DIFERENCA) {
-    return { preco: Math.max(cot, ult[1]), moeda, anterior, hora, estado: 'duvidoso' }
+  const hora = new Date(horaCot * 1000).toISOString()
+  // fecho da sessão anterior à da cotação (a última vela pode ser a do próprio dia)
+  const anterior = dia(horaCot) === dia(ult[0]) ? ant?.[1] ?? null : ult[1]
+  if (velho(dia(horaCot))) return { preco: cot, moeda, anterior, hora, estado: 'desatualizado' }
+  if (anterior != null && Math.abs(cot / anterior - 1) > LIMITE_DIFERENCA) {
+    return { preco: Math.max(cot, anterior), moeda, anterior, hora, estado: 'duvidoso' }
   }
   return { preco: cot, moeda, anterior, hora, estado: 'ok' }
+}
+
+async function cotacao(simbolo: string) {
+  const url = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(simbolo)}?range=1mo&interval=1d`
+  const r = await fetch(url, { headers: { 'User-Agent': 'Mozilla/5.0', Accept: 'application/json' } })
+  if (!r.ok) throw new Error(`Yahoo ${r.status}`)
+  return escolher((await r.json())?.chart?.result?.[0], new Date().toISOString().slice(0, 10))
 }
 
 Deno.serve(async req => {
