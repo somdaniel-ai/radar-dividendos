@@ -75,6 +75,64 @@ const BOLSAS: Record<string, string> = {
 }
 
 /** A mesma empresa (mesmo ISIN) noutras bolsas/moedas da XTB; assinala a versão em euros. */
+const ESTADO_LUGAR = { previsto: 'previsto', anunciado: '✓ data ex anunciada', por_confirmar: '⏳ por confirmar', excluido: '✗ não apareceu (não conta)' }
+
+/** Dividendo intercalar e final: como é calculado o dividendo anual e a previsão de cada pagamento. */
+function NotaPadrao({ a, m }: { a: { dividendo: AcaoDetalhe['dividendo'] }; m: string | null }) {
+  const pd = a.dividendo.padrao
+  if (!pd || pd.tipo !== 'intercalar_final') return null
+  const cresc = pd.crescimento && pd.crescimento > 1 ? pd.crescimento - 1 : 0
+  return (
+    <div className="mt-3 rounded-lg bg-slate-50 p-3 text-xs text-slate-600 dark:bg-slate-800/60 dark:text-slate-300" data-nota-padrao>
+      <p>
+        <b>Dividendo intercalar e final.</b> Esta empresa paga valores diferentes, sempre pela mesma ordem, ao longo do ano.
+        O dividendo anual é a <b>soma do último pagamento de cada tipo</b> (o homólogo), sem contar crescimento — seja qual for a opção
+        "Dividendo anual" nas Definições. A tendência e os alertas de aumento/corte comparam com o mesmo pagamento um ano antes.
+      </p>
+      {pd.lugares && (
+        <ul className="mt-2 space-y-1 sm:hidden">
+          {pd.lugares.map(l => (
+            <li key={l.homologo}>
+              <b>{data(l.prevista)}</b> (homólogo de {data(l.homologo)}: {moeda(l.valor_homologo, m, 4)}) — no dividendo anual{' '}
+              {l.estado === 'excluido' ? '—' : moeda(l.base, m, 4)} · Calendário {moeda(l.previsto, m, 4)} · {ESTADO_LUGAR[l.estado]}
+            </li>
+          ))}
+        </ul>
+      )}
+      {pd.lugares && (
+        <table className="mt-2 hidden w-full text-left sm:table">
+          <thead><tr className="text-slate-500"><th className="font-normal">Homólogo</th><th className="font-normal">Previsto por volta de</th>
+            <th className="text-right font-normal">No dividendo anual</th><th className="text-right font-normal">Calendário</th><th className="font-normal pl-2">Estado</th></tr></thead>
+          <tbody>
+            {pd.lugares.map(l => (
+              <tr key={l.homologo}>
+                <td>{data(l.homologo)} · {moeda(l.valor_homologo, m, 4)}</td>
+                <td>{data(l.prevista)}</td>
+                <td className="text-right">{l.estado === 'excluido' ? '—' : moeda(l.base, m, 4)}</td>
+                <td className="text-right">{moeda(l.previsto, m, 4)}</td>
+                <td className="pl-2">{ESTADO_LUGAR[l.estado]}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+      {pd.corte != null && <p className="mt-2">Houve um <b>corte</b> recente ({pct(pd.corte - 1, 0)} face ao homólogo): já conta nos pagamentos de antes dele, nunca duas vezes.</p>}
+      {cresc > 0 && <p className="mt-2">No Calendário, a previsão inclui o crescimento recente mais prudente ({pct(cresc, 1)}, no máximo 5%). O yield e o preço justo não o incluem.</p>}
+      {pd.lugares?.some(l => l.estado === 'por_confirmar') && <p className="mt-2" data-padrao-por-confirmar>
+        ⏳ Há um pagamento <b>por confirmar</b>: já devia ter aparecido e não tem data ex anunciada (os atrasos curtos são normais).
+        Enquanto isso, conta o menor entre esta regra e a regra antiga ({moeda(pd.anual_regra_antiga ?? null, m, 4)}), para a ação não subir por causa desta regra.</p>}
+      {pd.lugares?.some(l => l.estado === 'excluido') && <p className="mt-2" data-padrao-excluido>
+        ✗ Um pagamento <b>não apareceu</b> mais de um mês depois do previsto: pode ter sido suspenso ou ser uma falha nos dados do Yahoo.
+        Deixou de contar, por isso o dividendo anual está <b>provavelmente incompleto</b> até ele aparecer
+        (e nunca conta mais do que a regra antiga, {moeda(pd.anual_regra_antiga ?? null, m, 4)}). Não conta como corte na tendência nem nos alertas,
+        mas se o ano fechar sem ele a contagem dos anos sem cortes pode vê-lo como um corte.</p>}
+      {pd.a_confirmar && <p className="mt-2">O último pagamento não seguiu o padrão. Se o próximo também não seguir, a ação volta à regra normal.</p>}
+      {pd.anual_regra_antiga != null && !pd.por_confirmar && <p className="mt-2">Com "último dividendo × pagamentos/ano" seriam {moeda(pd.anual_regra_antiga, m, 4)} por ano.</p>}
+      {pd.escorregados?.length ? <p className="mt-2">Na contagem dos anos sem cortes, {pd.escorregados.map(e => `o pagamento de ${data(e.data)} conta em ${e.conta_em}`).join('; ')} (escorregou na passagem do ano).</p> : null}
+    </div>
+  )
+}
+
 function VersoesXtb({ versoes, atual }: { versoes: { ticker: string; moeda: string }[]; atual: string }) {
   const temEur = versoes.some(v => v.moeda === 'EUR')
   return (
@@ -275,17 +333,19 @@ export function VistaAcao({ dados }: { dados: AcaoDetalhe }) {
             <Linha rotulo="Frequência" valor={`${a.frequencia}${a.intervalo_mediano_dias ? ` (≈ ${numero(a.intervalo_mediano_dias, 0)} dias)` : ''}`} />
             <Linha rotulo="Tendência do último dividendo" valor={a.tendencia ? TENDENCIA[a.tendencia] : '—'}
               destaque={a.tendencia === 'corte' ? 'text-red-700 dark:text-red-400' : a.tendencia === 'aumento' ? 'text-emerald-700 dark:text-emerald-400' : ''}
-              ajuda="Último dividendo comparado com a média dos 2 anteriores" />
+              ajuda={a.dividendo.metodo === 'padrao' ? 'Último dividendo comparado com o mesmo pagamento um ano antes' : 'Último dividendo comparado com a média dos 2 anteriores'} />
             <Linha rotulo="Próximo pagamento esperado" valor={`${data(a.pagamento.esperado)} (${dias(a.pagamento.dias_para_pagamento)})`}
               destaque={a.pagamento.atrasado ? 'text-red-700 dark:text-red-400' : ''} ajuda="Estimativa: último pagamento + intervalo normal" />
             <Linha rotulo="Próxima data ex-dividendo" valor={a.pagamento.proxima_ex_anunciada && a.pagamento.proxima_ex_anunciada >= hoje
               ? <>{data(a.pagamento.proxima_ex_anunciada)} <span className="text-emerald-600">✓ confirmada</span></> : 'ainda não anunciada'} />
             {a.pagamento.data_pagamento && <Linha rotulo="Data de pagamento anunciada" valor={data(a.pagamento.data_pagamento)} />}
             <Linha rotulo="Dividendos nos últimos 12 meses" valor={`${moeda(a.dividendo.ttm, m, 3)}${a.dividendo.ttm_total > a.dividendo.ttm + 1e-9 ? ` (+ ${moeda(a.dividendo.ttm_total - a.dividendo.ttm, m, 3)} extra)` : ''}`} />
-            <Linha rotulo="Método do dividendo anual" valor={a.dividendo.metodo === 'ultimo' ? 'Último × pagamentos/ano' : 'Últimos 12 meses'} />
+            <Linha rotulo="Método do dividendo anual" valor={a.dividendo.metodo === 'padrao' ? 'Intercalar e final (soma dos homólogos)'
+              : a.dividendo.metodo === 'ultimo' ? 'Último × pagamentos/ano' : 'Últimos 12 meses'} />
             <Linha rotulo="Yield mensal (bruto)" valor={pct(a.yield.mensal, 2)} />
             <Linha rotulo="Payout (dividendos ÷ lucro)" valor={pct(a.payout, 0)} />
           </dl>
+          {a.dividendo.metodo === 'padrao' && <NotaPadrao a={a} m={m} />}
           <p className="mt-2 text-xs text-slate-500">Para receber o dividendo tem de ter a ação <b>antes</b> da data ex-dividendo.</p>
         </Cartao>
 

@@ -201,3 +201,6 @@ def test_analisar_completo():
     assert not r["pagamento"]["atrasado"]
     assert r["pagou_recentemente"]
     assert 0 <= r["pontuacao"]["total"] <= 100
+    from radar.parametros import VERSAO_REGRAS
+    assert r["versao_regras"] == VERSAO_REGRAS  # os alertas sabem quando as regras mudaram
+    assert r["dividendo"]["anterior"] == pytest.approx(0.25 * 1.04 ** 14, rel=1e-5)

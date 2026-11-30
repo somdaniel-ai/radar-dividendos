@@ -87,4 +87,43 @@ Hoje tudo vem do **Yahoo Finance**, por uma via que não é oficial. Funciona be
   - dívida;
   - lucros a cair;
   - escala de 1 a 5 de risco de corte, calibrada com os cortes reais.
+  - **Separador "Contas" na página de cada empresa** (a juntar a estes sinais), parecido com o da
+    XTB, com os últimos 4 anos e uma leitura simples:
+    - Resultados: receita e resultado líquido.
+    - Balanço: total do ativo, total do passivo e dívida.
+    - Fluxo de caixa: operacional, investimento, financiamento, livre e dividendos pagos.
+
+    Teste pequeno já feito com o yfinance (`income_stmt`, `balance_sheet`, `cashflow`) em 36
+    empresas (30 sorteadas do radar):
+    - 36/36 têm pelo menos 3 anos de receita, lucro, ativo, passivo, dívida, fluxo de financiamento
+      e fluxo livre;
+    - 35/36 têm fluxo operacional, de investimento e dividendos pagos;
+    - demora cerca de 2,5 s por empresa, em 3 pedidos.
+
+    Falta confirmar com uma amostra maior, separada por setor e tipo.
+
+    A ter em conta:
+    1. **Sinais principais:** dividendos pagos ÷ fluxo de caixa livre, dívida face ao fluxo
+       operacional, e tendência do lucro, da receita e do fluxo livre. O fluxo de investimento é
+       só informativo.
+    2. **Regras por tipo:**
+       - bancos e seguradoras não usam fluxo livre nem passivo total;
+       - REIT, BDC e CEF precisam de regras próprias;
+       - nos ETF não se mostra;
+       - sem um sinal válido, mostrar "não se aplica" e nunca penalizar.
+    3. **Moeda:** a moeda das contas pode ser diferente da moeda do dividendo ou da cotação.
+       Comparar sempre na mesma moeda, com atenção a GBp/GBP e aos ADR.
+    4. **Atualização:**
+       - por partes, uma parcela por noite, e mais cedo depois de novos resultados;
+       - mostrar a data das contas e o ano fiscal;
+       - não atrasar a atualização noturna nem aumentar o radar.json (os dados ficam no ficheiro de
+         cada ação).
+    5. **Teste com cortes reais:** usar só as contas que já estavam publicadas antes de cada corte.
+       Como só há cerca de 4 anos, dizer claramente quantos casos foram testados.
+    6. **Primeiro só informativo, com interruptor.** Só entra na pontuação ou no risco 1–5 se o
+       teste mostrar que ajuda, e sem penalizar duas vezes o mesmo problema (por exemplo, payout e
+       lucro a cair).
+  - **No teste dos sinais de saúde têm de entrar as ações que deixaram de pagar.** O teste da
+    previsão do intercalar e final (novembro de 2026) deixou-as de fora, por isso o erro real da
+    previsão é maior do que o medido.
 - **Primeira abertura mais rápida:** o radar completo tem cerca de 2 MB comprimidos. Uma versão "leve", só com as colunas da primeira página, ajudaria pouco. As medições mostraram que hoje o que mais pesa é o processador do telemóvel, não a rede.

@@ -98,8 +98,8 @@ def ler_universo(pasta: Path = PASTA, so_ativos: bool = True) -> list[dict]:
         yahoo = r.get("ticker_yahoo") or converter(t, sufixos, descobertos)
         out.append({"ticker_xtb": t, "nome": r.get("nome", ""), "tipo": (r.get("tipo") or "ACAO").upper(),
                     "ticker_yahoo": yahoo, "ticker_yahoo_forcado": bool(r.get("ticker_yahoo")),
-                    # símbolo Yahoo da linha que existe na XTB (ex.: TU.US → TU); só é diferente
-                    # de ticker_yahoo quando os dados vêm de outra bolsa (ex.: T.TO)
+                    # símbolo Yahoo da linha que existe na XTB (ex.: BCE.US → BCE); só é diferente
+                    # de ticker_yahoo quando os dados vêm de outra bolsa (ex.: BCE.TO)
                     "ticker_yahoo_xtb": converter(t, sufixos) if r.get("ticker_yahoo") else yahoo})
     return out
 

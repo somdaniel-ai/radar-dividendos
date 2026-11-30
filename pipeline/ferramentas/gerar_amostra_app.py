@@ -29,7 +29,7 @@ from radar.parametros import parametros  # noqa: E402
 AMOSTRA = ["NHTC.US", "PEP.US", "EIX.US", "ADC.US", "ABR.US", "VICI.US", "PSEC.US", "TRIN.US", "CSWC.US",
            "ECC.US", "AGD.US", "OXLC.US", "BG.US", "MUV2.DE", "NOS.PT", "AAL.UK", "TRP.US", "RY.US",
            "NOVN.CH", "AB9.DE", "AESI.US", "ACIC.US", "OMF.US", "ADM.US", "AES.US", "PAYX.US", "CEN.FR",
-           "ISP.IT", "GFC.FR", "AGS.BE", "OFS.US", "SAR.US", "OHI.US"]
+           "ISP.IT", "GFC.FR", "AGS.BE", "OFS.US", "SAR.US", "OHI.US", "NN.NL", "AVON.UK"]
 
 VARIANTES = {
     "padrao": {},

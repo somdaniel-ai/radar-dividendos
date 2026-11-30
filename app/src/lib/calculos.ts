@@ -202,15 +202,22 @@ export function recalcular(a: Acao, p: Parametros, hoje: string): AcaoCalculada 
   const fx = a.cambio_eur
   const d = a.dividendo
   // pagamentos que não se repetem (dividendo especial, (re)começou a pagar): não se anualizam
+  const anualOpcao = p.rendimento.metodo_dividendo_anual === 'ultimo' && a.pagamentos_ano > 0 && d.ultimo != null
+    ? d.ultimo * a.pagamentos_ano : d.ttm
+  // intercalar e final: a soma dos homólogos prevalece sobre as duas opções; com um pagamento por
+  // confirmar, fica o menor (a regra nova não pode fazer a ação subir)
+  const pd = d.padrao
+  const ePadrao = pd?.tipo === 'intercalar_final' && pd.anual != null
   const anual = a.recorrencia?.anualizar === false ? 0
-    : p.rendimento.metodo_dividendo_anual === 'ultimo' && a.pagamentos_ano > 0 && d.ultimo != null
-      ? d.ultimo * a.pagamentos_ano : d.ttm
+    : ePadrao ? (pd!.por_confirmar ? Math.min(pd!.anual!, anualOpcao) : pd!.anual!)
+      : anualOpcao
   const anualEur = fx ? anual * fx : null
   const imposto = taxaImposto(a.pais, p.impostos)
   const y = yields(anualEur ?? 0, a.preco_eur, imposto.taxa)
   const justo = anual && p.preco.yield_alvo > 0 ? anual / p.preco.yield_alvo : null
   const justoEur = justo && fx ? justo * fx : null
-  const ym = yieldMedio(a.yields_historicos, p.rendimento.metodo_dividendo_anual, a.pagamentos_ano, p.preco.anos_media_yield ?? 5)
+  // no intercalar e final o "último × n" oscila: o yield médio histórico usa sempre os 12 meses
+  const ym = yieldMedio(a.yields_historicos, ePadrao ? 'ttm' : p.rendimento.metodo_dividendo_anual, a.pagamentos_ano, p.preco.anos_media_yield ?? 5)
   const justoH = ym.y && anual ? anual / ym.y : null
   const justoHEur = justoH && fx ? justoH * fx : null
   const usarHist = (p.preco.preco_justo_pontuacao ?? 'historico') === 'historico' && justoHEur != null
@@ -232,7 +239,7 @@ export function recalcular(a: Acao, p: Parametros, hoje: string): AcaoCalculada 
   return {
     ...a,
     avisos,
-    dividendo: { ...d, anual, anual_eur: anualEur, metodo: anual === d.ttm && p.rendimento.metodo_dividendo_anual !== 'ultimo' ? 'ttm' : d.metodo },
+    dividendo: { ...d, anual, anual_eur: anualEur, metodo: ePadrao ? 'padrao' : anual === d.ttm && p.rendimento.metodo_dividendo_anual !== 'ultimo' ? 'ttm' : d.metodo === 'padrao' ? 'ultimo' : d.metodo },
     imposto,
     yield: y,
     preco_justo: justo,

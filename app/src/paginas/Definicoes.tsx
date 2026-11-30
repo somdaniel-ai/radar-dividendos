@@ -246,6 +246,11 @@ export function Definicoes() {
       <Cartao titulo="Rendimento e impostos">
         <Campo caminho="rendimento.metodo_dividendo_anual" rotulo="Dividendo anual" tipo="select"
           opcoes={[['ultimo', 'Último dividendo × pagamentos/ano (como o Excel)'], ['ttm', 'Soma dos últimos 12 meses (TTM)']]} />
+        <p className="-mt-1 mb-2 text-xs text-slate-500" data-nota-padrao-definicoes>
+          Nas empresas com <b>dividendo intercalar e final</b> (valores diferentes, sempre pela mesma ordem ao longo do ano), usa-se sempre a
+          soma do último pagamento de cada tipo, com as duas opções: o "último × pagamentos/ano" exagerava depois do final e ficava curto
+          depois do intercalar. A página de cada ação explica quando esta regra é usada.
+        </p>
         <Campo caminho="impostos.modo" rotulo="Modo de impostos" tipo="select"
           opcoes={[['simples', 'Simples (taxa única)'], ['avancado', 'Avançado (por país + Portugal)']]} />
         {params.impostos.modo === 'simples' ? (

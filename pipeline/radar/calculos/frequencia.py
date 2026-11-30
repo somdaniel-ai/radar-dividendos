@@ -20,20 +20,45 @@ def limpar_dividendos(div: pd.Series) -> pd.Series:
     return s.groupby(level=0).sum().sort_index()
 
 
-def marcar_extraordinarios(div: pd.Series, fator: float = 2.0, janela: int = 8) -> pd.Series:
+def _repete_todos_os_anos(datas: list, valores: list, i: int, margem: float) -> bool:
+    """O pagamento i repete-se, com valor parecido (÷ ou × `margem`), à mesma altura em pelo menos
+    2 dos anos vizinhos (−2, −1, +1, +2), sendo pelo menos um deles anterior, e a ação paga no máximo 2 vezes por ano
+    (intercalar e final, ou pagamento anual)."""
+    d, v = datas[i], valores[i]
+    # só para quem paga até 2 vezes por ano (contadas no ano antes ou no ano depois): quem paga
+    # todos os trimestres e tem um pagamento grande todos os anos paga um ESPECIAL que se repete
+    # (ex.: 0,46 por trimestre + 2,46 em fevereiro): esse continua extraordinário
+    antes = sum(1 for x in datas if 0 < (d - x).days < 350)
+    depois = sum(1 for x in datas if 0 < (x - d).days < 350)
+    if max(antes, depois) + 1 > 2:
+        return False
+    anos = []
+    for k in (-2, -1, 1, 2):
+        alvo = d + pd.Timedelta(days=365 * k)
+        c = [valores[j] for j in range(len(datas)) if j != i and abs((datas[j] - alvo).days) <= 45]
+        if any(x > 0 and 1 / margem <= v / x <= margem for x in c):
+            anos.append(k)
+    return len(anos) >= 2 and min(anos) < 0
+
+
+def marcar_extraordinarios(div: pd.Series, fator: float = 2.0, janela: int = 8,
+                           repeticao: float | None = 1.5) -> pd.Series:
     """True para cada pagamento maior do que `fator` × mediana dos vizinhos.
 
     Os vizinhos são até `janela/2` pagamentos antes e `janela/2` depois (sem contar o próprio).
+    Não é extraordinário o que se repete todos os anos à mesma altura com valor parecido (`repeticao`):
+    é o dividendo final de quem paga intercalar e final (às vezes mais do dobro do intercalar).
     """
     valores = list(div.values)
+    datas = list(div.index)
     metade = max(1, janela // 2)
     marcas = []
     for i, v in enumerate(valores):
         vizinhos = valores[max(0, i - metade): i] + valores[i + 1: i + 1 + metade]
-        if len(vizinhos) >= 2:
-            marcas.append(bool(v > fator * statistics.median(vizinhos)))
-        else:
-            marcas.append(False)
+        e = len(vizinhos) >= 2 and bool(v > fator * statistics.median(vizinhos))
+        if e and repeticao and _repete_todos_os_anos(datas, valores, i, repeticao):
+            e = False
+        marcas.append(e)
     return pd.Series(marcas, index=div.index, dtype=bool)
 
 

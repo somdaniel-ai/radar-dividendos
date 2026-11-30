@@ -20,6 +20,7 @@ import os
 
 import requests
 
+from .calculos.padrao import valor_para
 from .parametros import PARAMETROS_PADRAO, _fundir
 from .supabase_config import SUPABASE_CHAVE_PUBLICA, SUPABASE_URL
 
@@ -161,18 +162,30 @@ def calcular(novos: dict[str, dict], antigos: dict[str, dict], ctx: dict, hoje: 
         y = (a.get("yield") or {}).get("liquido")
         nome = a.get("nome") or t
 
-        def recebe() -> str:
+        padrao_novo = (div.get("padrao") or {})
+        e_padrao = padrao_novo.get("tipo") == "intercalar_final"
+        # as regras mudaram entre a noite anterior e esta (versão das regras ou tipo de dividendo): o
+        # preço justo, o yield e o "último dividendo" podem ter mudado só por isso → os alertas que
+        # dependem disso não se enviam para esta ação agora; na noite seguinte já se compara regra nova
+        # com regra nova. Uma ação não atualizada esta noite guarda o resumo (e a versão) anterior.
+        vd = (v or {}).get("dividendo") or {}
+        mudou_regra = bool(v) and (
+            int(v.get("versao_regras") or 1) != int(a.get("versao_regras") or 1)
+            or (vd.get("padrao") or {}).get("tipo", "regular") != padrao_novo.get("tipo", "regular"))
+
+        def recebe(por_acao: float | None = None) -> str:
             """'Com as tuas 37,04 ações: ≈ 4,40 € líquidos.' (só na carteira e com valores em €)."""
-            if not cart or not eur or div.get("ultimo") is None or not fx:
+            por_acao = div.get("ultimo") if por_acao is None else por_acao
+            if not cart or not eur or por_acao is None or not fx:
                 return ""
-            liq = div["ultimo"] * fx * qtd * (1 - imposto)
+            liq = por_acao * fx * qtd * (1 - imposto)
             return f" Com as tuas {numero(qtd, 4).rstrip('0').rstrip(',')} ações: ≈ {numero(liq)} € líquidos."
 
         def novo(tipo: str, chave: str, titulo: str, texto: str):
             out.append({"chave": chave, "tipo": tipo, "ticker": t, "titulo": f"{t} — {titulo}", "texto": f"{nome}. {texto}".strip()})
 
         # 💚 abaixo do preço justo (o que a pontuação usa: histórico ou yield alvo)
-        if _ativo(e, "abaixo_justo", cart) and v:
+        if _ativo(e, "abaixo_justo", cart) and v and not mudou_regra:
             hist = a.get("preco_justo_pontuacao") == "historico"
             campo = "abaixo_preco_justo_historico" if hist else "abaixo_preco_justo"
             if a.get(campo) and not v.get(campo):
@@ -183,15 +196,28 @@ def calcular(novos: dict[str, dict], antigos: dict[str, dict], ctx: dict, hoje: 
 
         # 📈📉 aumento ou corte (um pagamento novo diferente do anterior)
         if _ativo(e, "dividendo", cart) and v:
-            vd = v.get("dividendo") or {}
-            if div.get("ultimo_data") and vd.get("ultimo_data") and div["ultimo_data"] > vd["ultimo_data"] \
-                    and div.get("ultimo") and vd.get("ultimo"):
-                var = div["ultimo"] / vd["ultimo"] - 1
+            ud, ud_antes = div.get("ultimo_data"), vd.get("ultimo_data")
+            # pagamento realmente novo: mais recente do que todos os da noite anterior, incluindo os que
+            # estavam marcados como extraordinários (se um desses deixou de o ser, o "último" avança sem
+            # haver pagamento novo — isso não é aumento nem corte)
+            novo_pag = bool(ud and ud_antes and ud > ud_antes and ud > (vd.get("ultimo_extraordinario") or ""))
+            # intercalar e final: compara-se com o pagamento homólogo (o mesmo, um ano antes), não com
+            # o anterior, que é do outro tipo; o valor é sempre o realmente pago. Se as regras mudaram,
+            # a base é o pagamento anterior segundo as regras novas.
+            if e_padrao:
+                base = padrao_novo.get("homologo_ultimo")
+            elif mudou_regra:
+                base = div.get("anterior")
+            else:
+                base = vd.get("ultimo")
+            if novo_pag and div.get("ultimo") and base:
+                var = div["ultimo"] / base - 1
                 if abs(var) > tolerancia_igual:
                     tipo = "dividendo_aumento" if var > 0 else "dividendo_corte"
+                    antes = f"no mesmo pagamento do ano anterior {valor(base, m, fx, eur, 4)}" if e_padrao                         else f"antes {valor(base, m, fx, eur, 4)}"
                     novo(tipo, f"div|{t}|{div['ultimo_data']}", f"{'aumento' if var > 0 else 'corte'} do dividendo ({'+' if var > 0 else ''}{pct(var)})",
-                         f"Último dividendo {valor(div['ultimo'], m, fx, eur, 4)} por ação (antes {valor(vd['ultimo'], m, fx, eur, 4)}), "
-                         f"data ex {data_curta(div['ultimo_data'])}.{recebe()}")
+                         f"Último dividendo {valor(div['ultimo'], m, fx, eur, 4)} por ação ({antes}), "
+                         f"data ex {data_curta(div['ultimo_data'])}.{recebe(div['ultimo'])}")
 
         # ⏰ pagamento atrasado / possivelmente suspenso
         if _ativo(e, "atrasado", cart) and v and pag.get("atrasado") and not (v.get("pagamento") or {}).get("atrasado"):
@@ -201,7 +227,7 @@ def calcular(novos: dict[str, dict], antigos: dict[str, dict], ctx: dict, hoje: 
                  " (pode estar atrasado ou suspenso).")
 
         # 🔥 yield acima de X% (ao passar o limite)
-        if _ativo(e, "yield_alto", cart) and v and y is not None and y > lim:
+        if _ativo(e, "yield_alto", cart) and v and not mudou_regra and y is not None and y > lim:
             antes = (v.get("yield") or {}).get("liquido")
             if antes is not None and antes <= lim:
                 arm = a.get("armadilhas") or []
@@ -216,16 +242,25 @@ def calcular(novos: dict[str, dict], antigos: dict[str, dict], ctx: dict, hoje: 
             ultimo = dia_util_anterior(dex)
             pg = pag.get("data_pagamento")
             pg_txt = f" Pagamento a {data_curta(pg)}." if pg and pg >= ex else ""
-            por_acao = f" Dividendo ≈ {valor(div.get('ultimo'), m, fx, eur, 4)} por ação." if div.get("ultimo") else ""
+            # valor deste pagamento: o anunciado (já no histórico) ou, no intercalar e final, o previsto
+            # para esta data (homólogo); nos outros, o último
+            if div.get("ultimo_data") == ex:
+                v_ex = div.get("ultimo")
+            elif e_padrao:
+                v_ex = valor_para(padrao_novo.get("lugares") or [], dex)
+                v_ex = div.get("ultimo") if v_ex is None else v_ex
+            else:
+                v_ex = div.get("ultimo")
+            por_acao = f" Dividendo ≈ {valor(v_ex, m, fx, eur, 4)} por ação." if v_ex else ""
             if _ativo(e, "nova_ex", cart):
                 compra = "Já tens a ação: recebes se não venderes antes." if cart else \
                     f"Para receber, compra até {data_curta(ultimo.isoformat())}."
                 novo("nova_ex", f"ex|{t}|{ex}", f"data ex-dividendo a {data_curta(ex)}",
-                     f"{compra}{por_acao}{pg_txt}{recebe()}")
+                     f"{compra}{por_acao}{pg_txt}{recebe(v_ex)}")
             if _ativo(e, "vespera_ex", cart) and ultimo == hoje:
                 o_que = "Mantém a ação até amanhã para receber." if cart else "Hoje é o último dia para comprar e receber este dividendo."
                 novo("vespera_ex", f"vespera|{t}|{ex}", f"data ex-dividendo {'amanhã' if (dex - hoje).days == 1 else 'no próximo dia útil'} ({data_curta(ex)})",
-                     f"{o_que}{por_acao}{pg_txt}{recebe()}")
+                     f"{o_que}{por_acao}{pg_txt}{recebe(v_ex)}")
     return out
 
 

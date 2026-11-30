@@ -192,7 +192,7 @@ def _em_portugues(perfil: dict, termos: Termos) -> dict:
 
 def _cotacao_xtb(f: Fornecedor, cache: Cache, item: dict, agora: dt.datetime) -> dict | None:
     """Cotação da linha que existe na XTB, quando os dados de rendimento vêm de outra bolsa
-    (ex.: Telus: dados de T.TO em CAD, mas na XTB é TU.US em USD)."""
+    (ex.: BCE: dados de BCE.TO em CAD, mas na XTB é BCE.US em USD)."""
     simbolo = item.get("ticker_yahoo_xtb")
     if not simbolo or simbolo == item["ticker_yahoo"]:
         return None

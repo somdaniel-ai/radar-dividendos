@@ -83,7 +83,7 @@ export function lerNumero(texto: string): number {
 
 export type AgruparDistribuicao = 'setor' | 'categoria' | 'pais' | 'moeda' | 'nivel'
 
-/** Moeda em que a ação se compra na XTB (ex.: TU.US em USD, mesmo com dados de Toronto). */
+/** Moeda em que a ação se compra na XTB (ex.: BCE.US em USD, mesmo com dados de Toronto). */
 export const moedaXtb = (a: AcaoCalculada) => a.cotacao_xtb?.moeda ?? a.moeda ?? 'Desconhecida'
 
 /** Resumo da distribuição em % (só as ações com dados), do maior para o menor.

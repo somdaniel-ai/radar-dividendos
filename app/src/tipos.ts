@@ -85,6 +85,8 @@ export interface Acao {
     metodo: string
     num_extraordinarios: number
     ultimo_extraordinario: string | null
+    /** regra do dividendo intercalar e final (ver pipeline/radar/calculos/padrao.py) */
+    padrao?: PadraoDividendo
   }
   frequencia: string
   pagamentos_ano: number
@@ -298,4 +300,32 @@ export interface Parametros {
   simulador: { investimento_padrao: number }
   meta: { rendimento_mensal_padrao: number; max_empresa: number; max_setor: number; max_pais: number; nivel_minimo: number; excluir_armadilhas: boolean; so_favoritos: boolean }
   alertas: import('./lib/alertas').EscolhasAlertas
+}
+
+/** Dividendo intercalar e final: valores diferentes, sempre pela mesma ordem ao longo do ano. */
+export interface PadraoDividendo {
+  tipo: 'regular' | 'intercalar_final'
+  /** data do pagamento em que a regra mudou (aviso durante 60 dias) */
+  mudou_em?: string
+  tipo_anterior?: 'regular' | 'intercalar_final'
+  /** só o último pagamento quebrou o padrão: precisa de mais um para sair */
+  a_confirmar?: boolean
+  /** soma dos homólogos (com corte recente, sem crescimento; sem os pagamentos que não apareceram) */
+  anual?: number
+  anual_regra_antiga?: number
+  /** um pagamento já devia ter aparecido: a regra nova não pode fazer a ação subir */
+  por_confirmar?: boolean
+  crescimento?: number
+  corte?: number | null
+  corte_desde?: string | null
+  homologo_ultimo?: number | null
+  lugares?: {
+    homologo: string
+    valor_homologo: number
+    prevista: string
+    base: number
+    previsto: number
+    estado: 'previsto' | 'anunciado' | 'por_confirmar' | 'excluido'
+  }[]
+  escorregados?: { data: string; conta_em: number }[]
 }

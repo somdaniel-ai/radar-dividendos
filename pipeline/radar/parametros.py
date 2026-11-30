@@ -8,6 +8,11 @@ from __future__ import annotations
 
 import copy
 
+# Versão das regras de cálculo: aumenta sempre que uma mudança nas regras muda os números de muitas
+# ações (ex.: 2 = intercalar e final + extraordinários que se repetem todos os anos). Fica em cada
+# resumo; na noite em que muda, os alertas que dependem só desses números não são enviados.
+VERSAO_REGRAS = 2
+
 PARAMETROS_PADRAO: dict = {
     # 4. Universo
     "universo": {
@@ -24,6 +29,9 @@ PARAMETROS_PADRAO: dict = {
         },
         "fator_extraordinario": 2.0,  # dividendo > 2x a mediana recente = extraordinário
         "janela_extraordinario": 8,  # nº de pagamentos vizinhos usados na mediana
+        # …exceto se se repetir todos os anos à mesma altura com valor parecido (÷/× 1,5) em 2 dos anos
+        # vizinhos: é o dividendo final de quem paga intercalar e final (0 = desligado)
+        "repeticao_extraordinario": 1.5,
         "excluir_extraordinarios": True,  # excluir do rendimento normal e da consistência
         # num ano com mais pagamentos do que a frequência normal, os pagamentos a mais
         # (os que chegam "fora do ritmo", antes do tempo) contam como extraordinários
@@ -160,6 +168,29 @@ PARAMETROS_PADRAO: dict = {
         "min_acoes_mesma_bolsa": 5,  # abaixo disto não se compara (atualização parcial)
         # cotação mais antiga do que o último fecho há mais de N dias → aviso visível
         "dias_aviso_cotacao_antiga": 3,
+    },
+    # dividendo intercalar e final (valores diferentes, sempre pela mesma ordem): ver calculos/padrao.py
+    "padrao": {
+        "ativa": True,
+        "frequencia_maxima": 4,  # só com 2 a 4 pagamentos por ano
+        "diferenca_minima": 0.15,  # os pagamentos de um ano diferem mais do que isto (maior ÷ menor)
+        "tolerancia_repeticao": 0.15,  # peso de cada pagamento no ano igual ao do homólogo (±15%)
+        "variacao_sobe_desce": 0.05,  # em cada ano o valor desce e volta a subir pelo menos isto
+        "limite_corte": 0.10,  # ≥ 10% abaixo do homólogo → corte (conta já no dividendo anual)
+        "limite_subida": 0.05,  # crescimento máximo na previsão do Calendário (não entra no yield)
+        # pagamento que devia ter aparecido (homólogo + 1 ano) e não tem data ex anunciada:
+        # medido em 4308 pagamentos destas ações desde 2016: metade chega até 1 dia antes do previsto,
+        # 2,5% chegam mais de 14 dias depois, 0,9% mais de 30 dias e nenhum mais de 62 dias
+        "dias_por_confirmar": 0,  # a partir do dia seguinte ao previsto → "por confirmar"
+        "dias_excluir": 30,  # depois disto deixa de contar no dividendo anual até aparecer
+        "dias_ex_anunciada": 60,  # data ex anunciada a ≤ N dias da prevista → conta como anunciado
+        # data ex anunciada que já passou sem o pagamento aparecer: só conta como anunciado mais N dias
+        # (o Yahoo costuma mostrar o pagamento no próprio dia); depois volta a "por confirmar"/"excluído"
+        "dias_depois_ex": 7,
+        # pagamento que "escorregou" para o ano ao lado (só na contagem por ano civil dos níveis)
+        "escorregado_dias_passagem_ano": 45,
+        "escorregado_dias_lugar": 60,
+        "dias_aviso_mudanca": 60,  # aviso na página da ação depois de mudar de regra
     },
 }
 

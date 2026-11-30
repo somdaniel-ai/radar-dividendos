@@ -827,6 +827,28 @@ if (!process.env.VERIFICAR_SO || process.env.VERIFICAR_SO.split(',').includes('a
   }
 }
 
+// ——— Dividendo intercalar e final: nota na página da ação e nas Definições ———
+{
+  const ip = radar.acoes.find(a => a.dividendo?.padrao?.tipo === 'intercalar_final' && !a.fora_do_ranking)
+  if (ip) {
+    for (const [nome, largura] of [['intercalar-final-pc', 1280], ['intercalar-final-telemovel', 390]]) {
+      await verificar(nome, `#/acao/${encodeURIComponent(ip.ticker)}`, {
+        largura, altura: largura < 500 ? 844 : 800, espera: '[data-nota-padrao]',
+        extra: async (p, erros) => {
+          const t = await p.locator('[data-nota-padrao]').innerText()
+          if (!/soma do último pagamento de cada tipo/.test(t)) erros.push(`${ip.ticker}: a nota não explica a regra`)
+          if ((await p.locator('[data-nota-padrao] tbody tr').count()) !== (ip.dividendo.padrao.lugares?.length ?? 0)) erros.push('faltam pagamentos na tabela')
+          await p.locator('[data-nota-padrao]').scrollIntoViewIfNeeded()
+          await p.screenshot({ path: `${PASTA}/${nome}-nota.png` })
+          if ((await p.evaluate(() => document.documentElement.scrollWidth)) > largura) erros.push(`scroll para o lado: ${await quemSai(p, largura)}`)
+          await p.goto(`${BASE}#/definicoes`)
+          await p.waitForSelector('[data-nota-padrao-definicoes]').catch(() => erros.push('as Definições não explicam a regra'))
+        },
+      })
+    }
+  }
+}
+
 // ——— Primeira abertura (rede lenta, nada guardado): mensagem logo no HTML e barra de progresso ———
 if (!process.env.VERIFICAR_SO || process.env.VERIFICAR_SO.split(',').includes('primeira-abertura')) {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' })

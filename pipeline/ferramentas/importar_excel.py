@@ -22,7 +22,7 @@ from radar import universo as uni  # noqa: E402
 EXCEL = RAIZ / "privado" / "Calculo_Acoes_Dividendos.xlsm"
 
 # sufixo Yahoo → sufixo XTB (inverso de sufixos.csv; .TO = ações canadianas, que na XTB
-# estão em Nova Iorque, ex.: TU.US — mas no Yahoo usamos Toronto porque o dividendo é em CAD)
+# estão em Nova Iorque, ex.: BCE.US — mas no Yahoo usamos Toronto porque o dividendo é em CAD)
 YAHOO_PARA_XTB = {"": ".US", ".L": ".UK", ".DE": ".DE", ".PA": ".FR", ".MC": ".ES", ".MI": ".IT",
                   ".AS": ".NL", ".BR": ".BE", ".LS": ".PT", ".WA": ".PL", ".SW": ".CH", ".CO": ".DK",
                   ".ST": ".SE", ".OL": ".NO", ".HE": ".FI", ".PR": ".CZ", ".TO": ".US"}
@@ -60,7 +60,7 @@ def para_universo(d: dict) -> dict:
         yahoo += BOLSA_PARA_YAHOO[bolsa]
     base_y, suf_y = (yahoo.rsplit(".", 1)[0], "." + yahoo.rsplit(".", 1)[1]) if "." in yahoo else (yahoo, "")
     suf_x = YAHOO_PARA_XTB.get(suf_y, ".US")
-    # nas canadianas a XTB usa o símbolo de Nova Iorque (ex.: Telus = TU.US, Yahoo T.TO)
+    # nas canadianas a XTB usa o símbolo de Nova Iorque (ex.: BCE = BCE.US, Yahoo BCE.TO)
     ticker_xtb = (base_excel if suf_y == ".TO" else base_y) + suf_x
     tipo = "FUNDO" if "Fundos" in str(d.get("Tipo de instrumento") or "") else "ACAO"
     return {"ticker_xtb": ticker_xtb, "nome": str(d.get("Nome oficial") or "").strip(), "tipo": tipo,
