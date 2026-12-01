@@ -127,3 +127,12 @@ Hoje tudo vem do **Yahoo Finance**, por uma via que não é oficial. Funciona be
     previsão do intercalar e final (novembro de 2026) deixou-as de fora, por isso o erro real da
     previsão é maior do que o medido.
 - **Primeira abertura mais rápida:** o radar completo tem cerca de 2 MB comprimidos. Uma versão "leve", só com as colunas da primeira página, ajudaria pouco. As medições mostraram que hoje o que mais pesa é o processador do telemóvel, não a rede.
+- **Recuperar pagamentos por outra cotação da mesma ação** (depois da Fase 7): quando o Yahoo não
+  mostra um pagamento numa cotação (muitas vezes num ADR de Nova Iorque, mas também na cotação
+  principal), procurá-lo em **qualquer** outra cotação da mesma classe de ação (mesmo ISIN ou o ADR
+  correspondente), não só na principal.
+  - A moeda converte-se pelo câmbio da data ex.
+  - O rácio do ADR **nunca** se adivinha com um só pagamento: exige vários pagamentos coerentes
+    entre as duas cotações (por exemplo, os últimos 4 com a mesma relação, ±5 %).
+  - Enquanto isto não existir, os pagamentos em falta entram à mão em `pipeline/universo/confirmacoes.csv`,
+    com fonte pública.

@@ -49,8 +49,8 @@ describe('intercalar e final', () => {
     const a = recalcular(nn({ ...PD, por_confirmar: true }) as any, comOpcao('ultimo'), hoje)
     expect(a.dividendo.anual).toBeCloseTo(3.1) // 1,55 × 2 < 4,05
   })
-  const pagina = (pd: object = PD) => {
-    const det = { ...nn(pd), historico_dividendos: [], precos: { semanal: [['2026-11-27', 40]], mensal: [['2026-11-30', 40]] } } as unknown as AcaoDetalhe
+  const pagina = (pd: object = PD, mais: object = {}) => {
+    const det = { ...nn(pd), ...mais, historico_dividendos: [], precos: { semanal: [['2026-11-27', 40]], mensal: [['2026-11-30', 40]] } } as unknown as AcaoDetalhe
     const ctx = { aCarregar: false, erro: null, padrao, params: padrao, acoes: [], hoje, meta: null, favoritos: new Set<string>(),
       alternarFavorito: () => {}, notas: {}, gravarNota: () => {}, naCarteira: new Set<string>(), colunas: {}, gravarColunas: () => {},
       decisoes: {}, sessao: null } as unknown as Contexto
@@ -66,6 +66,16 @@ describe('intercalar e final', () => {
     expect(excluido).not.toContain('data-padrao-por-confirmar')
     expect(excluido).toContain('falha nos dados do Yahoo')
     expect(excluido).toContain('provavelmente incompleto')
+  })
+  it('empresa a ser comprada: aviso uma só vez, fora do ranking', () => {
+    const texto = 'Empresa a ser comprada: o dividendo pode acabar. Compra pela EQT (estado: em curso; verificado a 30/11/2026). Fica fora do ranking e das sugestões.'
+    const html = pagina(PD, { fora_do_ranking: 'a_ser_comprada', avisos: [{ codigo: 'a_ser_comprada', texto }] })
+    expect(html.split('Empresa a ser comprada: o dividendo pode acabar.').length - 1).toBe(1)
+    expect(html).not.toContain('Preço desatualizado')
+  })
+  it('ano em aberto aparece nos avisos', () => {
+    const texto = 'Ano 2026 incompleto, por confirmar até 22/02/2027: falta o pagamento previsto para cerca de 24/11/2026.'
+    expect(pagina(PD, { avisos: [{ codigo: 'ano_em_aberto', texto }] })).toContain('Ano 2026 incompleto, por confirmar')
   })
   it('a página da ação explica a regra e mostra cada pagamento', () => {
     const html = pagina()

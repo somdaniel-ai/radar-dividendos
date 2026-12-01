@@ -278,6 +278,7 @@ def executar(saida: Path, tickers: list[str] | None = None, limite: int | None =
         if n:
             log.warning("Triagem recuperada de data/universo.json (%s instrumentos)", n)
     extras = uni.ler_extraordinarios(pasta_universo)
+    confirmacoes = uni.ler_confirmacoes(pasta_universo)
     rejeitados = uni.ler_rejeitados(pasta_universo)
     termos = Termos()
     trad = CacheTraducoes(cache.pasta, tradutor if tradutor is not None else criar_tradutor(),
@@ -297,6 +298,10 @@ def executar(saida: Path, tickers: list[str] | None = None, limite: int | None =
                 i["ticker_yahoo_xtb"] = guardado
             i["ticker_yahoo"] = guardado
     no_universo = {i["ticker_xtb"] for i in todos}
+    if lista_xtb:  # só com a lista completa da XTB se sabe se um ticker não existe
+        fora = sorted(set(confirmacoes) - no_universo)
+        if fora:
+            log.warning("confirmacoes.csv: %s ticker(s) fora do universo: %s", len(fora), ", ".join(fora))
     antigo_radar = {a["ticker"]: a for a in _ler_json(saida / "radar.json", {}).get("acoes", [])}
     antigo_meta = _ler_json(saida / "meta.json", {})
 
@@ -378,7 +383,7 @@ def executar(saida: Path, tickers: list[str] | None = None, limite: int | None =
             perfil = _em_portugues(cache.perfil(item["ticker_yahoo"], agora), termos)
             fx = f.obter_cambio(perfil.get("moeda"))
             r = analisar(item, precos, div, perfil, fx, hoje, p, extras.get(t),
-                         _cotacao_xtb(f, cache, item, agora), rejeitados_publicos.get(t))
+                         _cotacao_xtb(f, cache, item, agora), rejeitados_publicos.get(t), confirmacoes.get(t))
             # a mesma empresa noutras bolsas/moedas da XTB (mesmo ISIN), com a versão em EUR primeiro
             if item.get("versoes_xtb"):
                 r["detalhe"]["versoes_xtb"] = item["versoes_xtb"]
@@ -438,6 +443,10 @@ def executar(saida: Path, tickers: list[str] | None = None, limite: int | None =
     for r in novos.values():
         r.pop("fora_do_ranking", None)
     qualidade.marcar_desatualizados(list(novos.values()), q)
+    # empresa a ser comprada (confirmacoes.csv): fora do ranking e das sugestões, com aviso
+    for r in novos.values():
+        if r.get("aquisicao") and not r.get("fora_do_ranking"):
+            r["fora_do_ranking"] = "a_ser_comprada"
     for t, r in novos.items():
         if r.get("fora_do_ranking"):
             ficheiro = saida / "acoes" / f"{t}.json"
@@ -481,6 +490,9 @@ def executar(saida: Path, tickers: list[str] | None = None, limite: int | None =
             r["posicao_ranking"] = i
     controlos = _controlos(resumos)
     controlos["pagamento_repetido"] = n_rep
+    rever = sum(1 for r in novos.values() if any(a.get("codigo") == "confirmacao_rever" for a in r.get("avisos", [])))
+    if rever:
+        log.warning("confirmacoes.csv: %s ação(ões) com confirmações à mão por rever", rever)
     if any(controlos[k] for k in ("duvidoso", "preco_desatualizado", "nao_negociada", "fora_do_intervalo")):
         log.warning("Controlo dos preços: %s", ", ".join(f"{k}={v}" for k, v in controlos.items() if v))
     else:

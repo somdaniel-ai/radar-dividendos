@@ -2,3 +2,6 @@ ticker_xtb,data,valor_extraordinario,nota
 NOS.PT,2023-04-19,0.152,"Pago no mesmo dia que o ordinário (0,278 + 0,152 = 0,43)"
 NOS.PT,2025-04-22,0.05,"Ordinário 0,35 + extraordinário 0,05"
 NOS.PT,2026-05-06,0.10,"Ordinário 0,35 + extraordinário 0,10"
+GFI.US,2026-03-13,0.2821,"Especial de 450 c em 2300 c (final 1850 c + especial 450 c), Gold Fields 19/02/2026"
+BOL.FR,2026-06-23,1.50,"Excecional 1,50 € pago com o saldo de 0,06 € (Bolloré, informação do 1.º trimestre de 2026)"
+HST.US,2026-06-30,0.72,"Especial 0,72 + regular 0,20 (Host Hotels, resultados do 1.º trimestre de 2026)"

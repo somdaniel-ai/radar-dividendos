@@ -181,7 +181,14 @@
    "dias_depois_ex": 7,
    "escorregado_dias_passagem_ano": 45,
    "escorregado_dias_lugar": 60,
-   "dias_aviso_mudanca": 60
+   "dias_aviso_mudanca": 60,
+   "preencher_dias": 60,
+   "preencher_fator": 2.0,
+   "prazo_ano_aberto": 90
+  },
+  "confirmacoes": {
+   "dias_mesmo_pagamento": 10,
+   "dias_rever": 180
   }
  },
  "variantes": {
@@ -247,7 +254,7 @@
    "ticker": "NHTC.US",
    "base": {
     "ticker": "NHTC.US",
-    "versao_regras": 2,
+    "versao_regras": 3,
     "ticker_yahoo": "NHTC",
     "nome": "Natural Health Trends Corp.",
     "tipo": "ACAO",
@@ -434,6 +441,8 @@
      "2025": 0.8
     },
     "ano_referencia": 2026,
+    "ano_em_aberto": null,
+    "aquisicao": null,
     "nivel": {
      "nivel": 0,
      "cor": "alerta",
@@ -994,7 +1003,7 @@
    "ticker": "PEP.US",
    "base": {
     "ticker": "PEP.US",
-    "versao_regras": 2,
+    "versao_regras": 3,
     "ticker_yahoo": "PEP",
     "nome": "PepsiCo, Inc.",
     "tipo": "ACAO",
@@ -1205,6 +1214,8 @@
      "2025": 5.624
     },
     "ano_referencia": 2026,
+    "ano_em_aberto": null,
+    "aquisicao": null,
     "nivel": {
      "nivel": 6,
      "cor": "dourado_escuro",
@@ -1661,7 +1672,7 @@
    "ticker": "EIX.US",
    "base": {
     "ticker": "EIX.US",
-    "versao_regras": 2,
+    "versao_regras": 3,
     "ticker_yahoo": "EIX",
     "nome": "Edison International",
     "tipo": "ACAO",
@@ -1871,6 +1882,8 @@
      "2025": 2.898
     },
     "ano_referencia": 2026,
+    "ano_em_aberto": null,
+    "aquisicao": null,
     "nivel": {
      "nivel": 6,
      "cor": "dourado_escuro",
@@ -2327,7 +2340,7 @@
    "ticker": "ADC.US",
    "base": {
     "ticker": "ADC.US",
-    "versao_regras": 2,
+    "versao_regras": 3,
     "ticker_yahoo": "ADC",
     "nome": "Agree Realty Corporation",
     "tipo": "ACAO",
@@ -2516,6 +2529,8 @@
      "2025": 3.081
     },
     "ano_referencia": 2026,
+    "ano_em_aberto": null,
+    "aquisicao": null,
     "nivel": {
      "nivel": 6,
      "cor": "dourado_escuro",
@@ -2977,7 +2992,7 @@
    "ticker": "ABR.US",
    "base": {
     "ticker": "ABR.US",
-    "versao_regras": 2,
+    "versao_regras": 3,
     "ticker_yahoo": "ABR",
     "nome": "Arbor Realty Trust, Inc.",
     "tipo": "ACAO",
@@ -3156,6 +3171,8 @@
      "2025": 1.33
     },
     "ano_referencia": 2026,
+    "ano_em_aberto": null,
+    "aquisicao": null,
     "nivel": {
      "nivel": 2,
      "cor": "verde_claro",
@@ -3661,7 +3678,7 @@
    "ticker": "VICI.US",
    "base": {
     "ticker": "VICI.US",
-    "versao_regras": 2,
+    "versao_regras": 3,
     "ticker_yahoo": "VICI",
     "nome": "VICI Properties Inc.",
     "tipo": "ACAO",
@@ -3820,6 +3837,8 @@
      "2025": 1.766
     },
     "ano_referencia": 2026,
+    "ano_em_aberto": null,
+    "aquisicao": null,
     "nivel": {
      "nivel": 4,
      "cor": "verde_escuro",
@@ -4270,7 +4289,7 @@
    "ticker": "PSEC.US",
    "base": {
     "ticker": "PSEC.US",
-    "versao_regras": 2,
+    "versao_regras": 3,
     "ticker_yahoo": "PSEC",
     "nome": "Prospect Capital Corporation",
     "tipo": "ACAO",
@@ -4449,6 +4468,8 @@
      "2025": 0.54
     },
     "ano_referencia": 2026,
+    "ano_em_aberto": null,
+    "aquisicao": null,
     "nivel": {
      "nivel": 2,
      "cor": "verde_claro",
@@ -4950,7 +4971,7 @@
    "ticker": "TRIN.US",
    "base": {
     "ticker": "TRIN.US",
-    "versao_regras": 2,
+    "versao_regras": 3,
     "ticker_yahoo": "TRIN",
     "nome": "Trinity Capital Inc.",
     "tipo": "ACAO",
@@ -5130,6 +5151,8 @@
      "2025": 2.04
     },
     "ano_referencia": 2026,
+    "ano_em_aberto": null,
+    "aquisicao": null,
     "nivel": {
      "nivel": 2,
      "cor": "verde_claro",
@@ -5616,7 +5639,7 @@
    "ticker": "CSWC.US",
    "base": {
     "ticker": "CSWC.US",
-    "versao_regras": 2,
+    "versao_regras": 3,
     "ticker_yahoo": "CSWC",
     "nome": "Capital Southwest Corporation",
     "tipo": "ACAO",
@@ -5836,6 +5859,8 @@
      "2025": 1.9185
     },
     "ano_referencia": 2026,
+    "ano_em_aberto": null,
+    "aquisicao": null,
     "nivel": {
      "nivel": 1,
      "cor": "verde_muito_claro",
@@ -6316,7 +6341,7 @@
    "ticker": "ECC.US",
    "base": {
     "ticker": "ECC.US",
-    "versao_regras": 2,
+    "versao_regras": 3,
     "ticker_yahoo": "ECC",
     "nome": "Eagle Point Credit Company",
     "tipo": "FUNDO",
@@ -6490,6 +6515,8 @@
      "2025": 1.68
     },
     "ano_referencia": 2026,
+    "ano_em_aberto": null,
+    "aquisicao": null,
     "nivel": {
      "nivel": 1,
      "cor": "verde_muito_claro",
@@ -6998,7 +7025,7 @@
    "ticker": "AGD.US",
    "base": {
     "ticker": "AGD.US",
-    "versao_regras": 2,
+    "versao_regras": 3,
     "ticker_yahoo": "AGD",
     "nome": "Abrdn Global Dynamic Dividend Fund",
     "tipo": "FUNDO",
@@ -7180,6 +7207,8 @@
      "2025": 1.33
     },
     "ano_referencia": 2026,
+    "ano_em_aberto": null,
+    "aquisicao": null,
     "nivel": {
      "nivel": 5,
      "cor": "dourado_claro",
@@ -7663,7 +7692,7 @@
    "ticker": "OXLC.US",
    "base": {
     "ticker": "OXLC.US",
-    "versao_regras": 2,
+    "versao_regras": 3,
     "ticker_yahoo": "OXLC",
     "nome": "Oxford Lane Capital Corp.",
     "tipo": "ACAO",
@@ -7840,6 +7869,8 @@
      "2025": 5.25
     },
     "ano_referencia": 2026,
+    "ano_em_aberto": null,
+    "aquisicao": null,
     "nivel": {
      "nivel": 2,
      "cor": "verde_claro",
@@ -8370,7 +8401,7 @@
    "ticker": "BG.US",
    "base": {
     "ticker": "BG.US",
-    "versao_regras": 2,
+    "versao_regras": 3,
     "ticker_yahoo": "BG",
     "nome": "Bunge Global SA",
     "tipo": "ACAO",
@@ -8551,6 +8582,8 @@
      "2025": 2.78
     },
     "ano_referencia": 2026,
+    "ano_em_aberto": null,
+    "aquisicao": null,
     "nivel": {
      "nivel": 6,
      "cor": "dourado_escuro",
@@ -9006,7 +9039,7 @@
    "ticker": "MUV2.DE",
    "base": {
     "ticker": "MUV2.DE",
-    "versao_regras": 2,
+    "versao_regras": 3,
     "ticker_yahoo": "MUV2.DE",
     "nome": "Münchener Rückversicherungs-Gesellschaft Aktiengesellschaft in München",
     "tipo": "ACAO",
@@ -9189,6 +9222,8 @@
      "2025": 20.0
     },
     "ano_referencia": 2026,
+    "ano_em_aberto": null,
+    "aquisicao": null,
     "nivel": {
      "nivel": 6,
      "cor": "dourado_escuro",
@@ -9655,7 +9690,7 @@
    "ticker": "NOS.PT",
    "base": {
     "ticker": "NOS.PT",
-    "versao_regras": 2,
+    "versao_regras": 3,
     "ticker_yahoo": "NOS.LS",
     "nome": "NOS, S.G.P.S., S.A.",
     "tipo": "ACAO",
@@ -9834,6 +9869,8 @@
      "2025": 0.35
     },
     "ano_referencia": 2026,
+    "ano_em_aberto": null,
+    "aquisicao": null,
     "nivel": {
      "nivel": 4,
      "cor": "verde_escuro",
@@ -10284,7 +10321,7 @@
    "ticker": "AAL.UK",
    "base": {
     "ticker": "AAL.UK",
-    "versao_regras": 2,
+    "versao_regras": 3,
     "ticker_yahoo": "AAL.L",
     "nome": "Anglo American plc",
     "tipo": "ACAO",
@@ -10486,6 +10523,8 @@
      "2025": 24.0163
     },
     "ano_referencia": 2026,
+    "ano_em_aberto": null,
+    "aquisicao": null,
     "nivel": {
      "nivel": 1,
      "cor": "verde_muito_claro",
@@ -10994,7 +11033,7 @@
    "ticker": "TRP.US",
    "base": {
     "ticker": "TRP.US",
-    "versao_regras": 2,
+    "versao_regras": 3,
     "ticker_yahoo": "TRP.TO",
     "nome": "TC Energy Corporation",
     "tipo": "ACAO",
@@ -11182,6 +11221,8 @@
      "2025": 3.4
     },
     "ano_referencia": 2026,
+    "ano_em_aberto": null,
+    "aquisicao": null,
     "nivel": {
      "nivel": 6,
      "cor": "dourado_escuro",
@@ -11638,7 +11679,7 @@
    "ticker": "RY.US",
    "base": {
     "ticker": "RY.US",
-    "versao_regras": 2,
+    "versao_regras": 3,
     "ticker_yahoo": "RY.TO",
     "nome": "Royal Bank of Canada",
     "tipo": "ACAO",
@@ -11826,6 +11867,8 @@
      "2025": 6.04
     },
     "ano_referencia": 2026,
+    "ano_em_aberto": null,
+    "aquisicao": null,
     "nivel": {
      "nivel": 6,
      "cor": "dourado_escuro",
@@ -12282,7 +12325,7 @@
    "ticker": "NOVN.CH",
    "base": {
     "ticker": "NOVN.CH",
-    "versao_regras": 2,
+    "versao_regras": 3,
     "ticker_yahoo": "NOVN.SW",
     "nome": "Novartis AG",
     "tipo": "ACAO",
@@ -12468,6 +12511,8 @@
      "2025": 3.5
     },
     "ano_referencia": 2026,
+    "ano_em_aberto": null,
+    "aquisicao": null,
     "nivel": {
      "nivel": 6,
      "cor": "dourado_escuro",
@@ -12933,7 +12978,7 @@
    "ticker": "AB9.DE",
    "base": {
     "ticker": "AB9.DE",
-    "versao_regras": 2,
+    "versao_regras": 3,
     "ticker_yahoo": "AB9.DE",
     "nome": "ABO Energy GmbH & Co. KGaA",
     "tipo": "ACAO",
@@ -13086,6 +13131,8 @@
      "2025": 0.65
     },
     "ano_referencia": 2026,
+    "ano_em_aberto": null,
+    "aquisicao": null,
     "nivel": {
      "nivel": 0,
      "cor": "alerta",
@@ -13611,7 +13658,7 @@
    "ticker": "AESI.US",
    "base": {
     "ticker": "AESI.US",
-    "versao_regras": 2,
+    "versao_regras": 3,
     "ticker_yahoo": "AESI",
     "nome": "Atlas Energy Solutions Inc.",
     "tipo": "ACAO",
@@ -13755,6 +13802,8 @@
      "2025": 0.875
     },
     "ano_referencia": 2026,
+    "ano_em_aberto": null,
+    "aquisicao": null,
     "nivel": {
      "nivel": 0,
      "cor": "alerta",
@@ -14274,7 +14323,7 @@
    "ticker": "ACIC.US",
    "base": {
     "ticker": "ACIC.US",
-    "versao_regras": 2,
+    "versao_regras": 3,
     "ticker_yahoo": "ACIC",
     "nome": "American Coastal Insurance Corporation",
     "tipo": "ACAO",
@@ -14448,6 +14497,8 @@
      "2025": 0.0
     },
     "ano_referencia": 2026,
+    "ano_em_aberto": null,
+    "aquisicao": null,
     "nivel": {
      "nivel": 0,
      "cor": "alerta",
@@ -14923,7 +14974,7 @@
    "ticker": "OMF.US",
    "base": {
     "ticker": "OMF.US",
-    "versao_regras": 2,
+    "versao_regras": 3,
     "ticker_yahoo": "OMF",
     "nome": "OneMain Holdings, Inc.",
     "tipo": "ACAO",
@@ -15091,6 +15142,8 @@
      "2025": 4.17
     },
     "ano_referencia": 2026,
+    "ano_em_aberto": null,
+    "aquisicao": null,
     "nivel": {
      "nivel": 2,
      "cor": "verde_claro",
@@ -15572,7 +15625,7 @@
    "ticker": "ADM.US",
    "base": {
     "ticker": "ADM.US",
-    "versao_regras": 2,
+    "versao_regras": 3,
     "ticker_yahoo": "ADM",
     "nome": "Archer-Daniels-Midland Company",
     "tipo": "ACAO",
@@ -15772,6 +15825,8 @@
      "2025": 2.04
     },
     "ano_referencia": 2026,
+    "ano_em_aberto": null,
+    "aquisicao": null,
     "nivel": {
      "nivel": 6,
      "cor": "dourado_escuro",
@@ -16227,7 +16282,7 @@
    "ticker": "AES.US",
    "base": {
     "ticker": "AES.US",
-    "versao_regras": 2,
+    "versao_regras": 3,
     "ticker_yahoo": "AES",
     "nome": "The AES Corporation",
     "tipo": "ACAO",
@@ -16418,6 +16473,8 @@
      "2025": 0.704
     },
     "ano_referencia": 2026,
+    "ano_em_aberto": null,
+    "aquisicao": null,
     "nivel": {
      "nivel": 6,
      "cor": "dourado_escuro",
@@ -16874,7 +16931,7 @@
    "ticker": "PAYX.US",
    "base": {
     "ticker": "PAYX.US",
-    "versao_regras": 2,
+    "versao_regras": 3,
     "ticker_yahoo": "PAYX",
     "nome": "Paychex, Inc.",
     "tipo": "ACAO",
@@ -17069,6 +17126,8 @@
      "2025": 4.22
     },
     "ano_referencia": 2026,
+    "ano_em_aberto": null,
+    "aquisicao": null,
     "nivel": {
      "nivel": 6,
      "cor": "dourado_escuro",
@@ -17525,7 +17584,7 @@
    "ticker": "CEN.FR",
    "base": {
     "ticker": "CEN.FR",
-    "versao_regras": 2,
+    "versao_regras": 3,
     "ticker_yahoo": "CEN.PA",
     "nome": "Groupe CRIT SA",
     "tipo": "ACAO",
@@ -17721,6 +17780,8 @@
      "2025": 0.0
     },
     "ano_referencia": 2026,
+    "ano_em_aberto": null,
+    "aquisicao": null,
     "nivel": {
      "nivel": 1,
      "cor": "verde_muito_claro",
@@ -18209,7 +18270,7 @@
    "ticker": "ISP.IT",
    "base": {
     "ticker": "ISP.IT",
-    "versao_regras": 2,
+    "versao_regras": 3,
     "ticker_yahoo": "ISP.MI",
     "nome": "Intesa Sanpaolo S.p.A.",
     "tipo": "ACAO",
@@ -18402,6 +18463,8 @@
      "2025": 0.357
     },
     "ano_referencia": 2026,
+    "ano_em_aberto": null,
+    "aquisicao": null,
     "nivel": {
      "nivel": 4,
      "cor": "verde_escuro",
@@ -18885,7 +18948,7 @@
    "ticker": "GFC.FR",
    "base": {
     "ticker": "GFC.FR",
-    "versao_regras": 2,
+    "versao_regras": 3,
     "ticker_yahoo": "GFC.PA",
     "nome": "Gecina",
     "tipo": "ACAO",
@@ -19074,6 +19137,8 @@
      "2025": 5.45
     },
     "ano_referencia": 2026,
+    "ano_em_aberto": null,
+    "aquisicao": null,
     "nivel": {
      "nivel": 5,
      "cor": "dourado_claro",
@@ -19543,7 +19608,7 @@
    "ticker": "AGS.BE",
    "base": {
     "ticker": "AGS.BE",
-    "versao_regras": 2,
+    "versao_regras": 3,
     "ticker_yahoo": "AGS.BR",
     "nome": "ageas SA/NV",
     "tipo": "ACAO",
@@ -19770,6 +19835,8 @@
      "2025": 3.5
     },
     "ano_referencia": 2026,
+    "ano_em_aberto": null,
+    "aquisicao": null,
     "nivel": {
      "nivel": 1,
      "cor": "verde_muito_claro",
@@ -20393,7 +20460,7 @@
    "ticker": "OFS.US",
    "base": {
     "ticker": "OFS.US",
-    "versao_regras": 2,
+    "versao_regras": 3,
     "ticker_yahoo": "OFS",
     "nome": "OFS Capital Corporation",
     "tipo": "ACAO",
@@ -20563,6 +20630,8 @@
      "2025": 1.19
     },
     "ano_referencia": 2026,
+    "ano_em_aberto": null,
+    "aquisicao": null,
     "nivel": {
      "nivel": 2,
      "cor": "verde_claro",
@@ -21032,7 +21101,7 @@
    "ticker": "SAR.US",
    "base": {
     "ticker": "SAR.US",
-    "versao_regras": 2,
+    "versao_regras": 3,
     "ticker_yahoo": "SAR",
     "nome": "Saratoga Investment Corp.",
     "tipo": "ACAO",
@@ -21268,6 +21337,8 @@
      "2025": 2.268
     },
     "ano_referencia": 2026,
+    "ano_em_aberto": null,
+    "aquisicao": null,
     "nivel": {
      "nivel": 2,
      "cor": "verde_claro",
@@ -21782,7 +21853,7 @@
    "ticker": "OHI.US",
    "base": {
     "ticker": "OHI.US",
-    "versao_regras": 2,
+    "versao_regras": 3,
     "ticker_yahoo": "OHI",
     "nome": "Omega Healthcare Investors, Inc.",
     "tipo": "ACAO",
@@ -21973,6 +22044,8 @@
      "2025": 2.68
     },
     "ano_referencia": 2026,
+    "ano_em_aberto": null,
+    "aquisicao": null,
     "nivel": {
      "nivel": 5,
      "cor": "dourado_claro",
@@ -22428,7 +22501,7 @@
    "ticker": "NN.NL",
    "base": {
     "ticker": "NN.NL",
-    "versao_regras": 2,
+    "versao_regras": 3,
     "ticker_yahoo": "NN.AS",
     "nome": "NN Group N.V.",
     "tipo": "ACAO",
@@ -22622,6 +22695,8 @@
      "2025": 3.54
     },
     "ano_referencia": 2026,
+    "ano_em_aberto": null,
+    "aquisicao": null,
     "nivel": {
      "nivel": 4,
      "cor": "verde_escuro",
@@ -23212,7 +23287,7 @@
    "ticker": "AVON.UK",
    "base": {
     "ticker": "AVON.UK",
-    "versao_regras": 2,
+    "versao_regras": 3,
     "ticker_yahoo": "AVON.L",
     "nome": "Avon Technologies Plc",
     "tipo": "ACAO",
@@ -23429,6 +23504,8 @@
      "2025": 18.609999
     },
     "ano_referencia": 2026,
+    "ano_em_aberto": null,
+    "aquisicao": null,
     "nivel": {
      "nivel": 2,
      "cor": "verde_claro",

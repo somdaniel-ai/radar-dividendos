@@ -41,6 +41,8 @@ const ICONES: Record<string, string> = {
   possivel_extra: '❓',
   // pagamentos que não se repetem / histórico curto
   padrao_por_confirmar: '⏳', padrao_excluido: '✗', padrao_mudou: '🔀',
+  // ano em aberto e confirmações à mão (universo/confirmacoes.csv)
+  ano_em_aberto: '⏸️', a_ser_comprada: '🤝', dividendo_suspenso: '🛑', confirmacao_rever: '📝',
   recorrencia_nao_recorrente: '1️⃣', recorrencia_historico_insuficiente: '⏳', recorrencia_com_falhas: '🕳️',
   pagamento_repetido: '🔁',
   // qualidade do preço

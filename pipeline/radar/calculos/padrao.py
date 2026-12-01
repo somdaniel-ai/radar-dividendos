@@ -33,11 +33,15 @@ Pag = list[tuple[dt.date, float]]
 
 REGULAR = "regular"
 PADRAO = "intercalar_final"
-JANELA_HOMOLOGO = (320, 410)  # dias entre um pagamento e o seu homólogo
+# dias entre um pagamento e o seu homólogo: até 45 dias antes e 60 depois do aniversário (um final
+# que mudou de data até 60 dias continua a ser o mesmo pagamento, como em `preencher_dias`)
+JANELA_HOMOLOGO = (320, 425)
+FALTAS = ("por_confirmar", "excluido", "nao_pago")  # estados de um pagamento em falta
+FALTA_SEM_CONTAR = ("excluido", "nao_pago")  # não contam no dividendo anual
 
 
 def homologo(pag: Pag, alvo: dt.date) -> tuple[dt.date, float] | None:
-    """O pagamento a cerca de um ano antes de `alvo` (entre 320 e 410 dias, o mais perto de 365)."""
+    """O pagamento a cerca de um ano antes de `alvo` (entre 320 e 425 dias, o mais perto de 365)."""
     c = [(abs((alvo - d).days - 365), d, v) for d, v in pag if JANELA_HOMOLOGO[0] <= (alvo - d).days <= JANELA_HOMOLOGO[1]]
     if not c:
         return None
@@ -114,8 +118,12 @@ def ultimos_por_lugar(pag: Pag, n: int) -> list[int]:
     return sorted(idx)
 
 
-def lugares(pag: Pag, n: int, hoje: dt.date, proxima_ex: dt.date | None, p: dict) -> dict:
-    """Os pagamentos dos próximos 12 meses (um por "lugar"), com base, previsão e estado."""
+def lugares(pag: Pag, n: int, hoje: dt.date, proxima_ex: dt.date | None, p: dict,
+            nao_pagos: list[dt.date] | None = None) -> dict:
+    """Os pagamentos dos próximos 12 meses (um por "lugar"), com base, previsão e estado.
+
+    `nao_pagos` = datas confirmadas à mão em que a empresa não pagou: esse lugar fica "nao_pago"
+    (não conta no dividendo anual e não deixa o ano "em aberto")."""
     idx = ultimos_por_lugar(pag, n)
     ult = [pag[i] for i in idx]
     razoes = []
@@ -141,7 +149,9 @@ def lugares(pag: Pag, n: int, hoje: dt.date, proxima_ex: dt.date | None, p: dict
         # data ex anunciada perto da prevista e ainda não passada (ou passada há poucos dias)
         anunciada = bool(proxima_ex and abs((proxima_ex - prevista).days) <= p["dias_ex_anunciada"]
                          and (hoje - proxima_ex).days <= p.get("dias_depois_ex", 7))
-        if atraso <= p["dias_por_confirmar"]:
+        if any(abs((x - prevista).days) <= p.get("preencher_dias", 60) for x in (nao_pagos or [])):
+            estado = "nao_pago"
+        elif atraso <= p["dias_por_confirmar"]:
             estado = "previsto"
         elif anunciada:
             estado = "anunciado"
@@ -151,7 +161,7 @@ def lugares(pag: Pag, n: int, hoje: dt.date, proxima_ex: dt.date | None, p: dict
             estado = "excluido"
         out.append({"homologo": d.isoformat(), "valor_homologo": v, "prevista": prevista.isoformat(),
                     "base": base, "previsto": base * crescimento, "estado": estado})
-    anual = sum(x["base"] for x in out if x["estado"] != "excluido")
+    anual = sum(x["base"] for x in out if x["estado"] not in FALTA_SEM_CONTAR)
     return {"lugares": out, "anual": anual, "crescimento": crescimento,
             "corte": r_corte, "corte_desde": inicio.isoformat() if inicio else None}
 
@@ -167,11 +177,18 @@ def tendencia(pag: Pag, tolerancia: float) -> str | None:
     return "aumento" if var > tolerancia else "corte" if var < -tolerancia else "igual"
 
 
+def _mais_um_ano(d: dt.date) -> dt.date:
+    try:
+        return d.replace(year=d.year + 1)
+    except ValueError:  # 29 de fevereiro
+        return d.replace(year=d.year + 1, day=28)
+
+
 def _lugar(d: dt.date, refs: list[dt.date]) -> int:
     return min(range(len(refs)), key=lambda i: _dist_dias_ano(d, refs[i]))
 
 
-def mover_escorregados(pag: Pag, n: int, p: dict) -> tuple[Pag, list[dict]]:
+def mover_escorregados(pag: Pag, n: int, p: dict, hoje: dt.date | None = None) -> tuple[Pag, list[dict]]:
     """Para a contagem por ano civil (níveis, anos sem cortes): um pagamento que "escorregou" para
     o ano ao lado, junto à passagem do ano, volta ao ano a que pertence.
 
@@ -179,6 +196,11 @@ def mover_escorregados(pag: Pag, n: int, p: dict) -> tuple[Pag, list[dict]]:
     juntos têm exatamente 2 × n pagamentos (nunca se inventa nem se esconde um pagamento: se faltar
     mesmo um, nada se move); o pagamento está a ≤ `escorregado_dias_passagem_ano` dias da passagem
     do ano e a ≤ `escorregado_dias_lugar` dias do dia habitual desse pagamento. Os valores não mudam.
+
+    Ano em aberto que fecha com o pagamento atrasado: um pagamento que chegou no ano seguinte até
+    `prazo_ano_aberto` dias depois da data prevista (homólogo + 1 ano), quando o ano dessa data não
+    tem nenhum pagamento perto dela, conta nesse ano. Só enquanto o ano em que chegou está a correr
+    ou já tem o seu próprio pagamento desse lugar (assim nenhum ano fica com um pagamento a menos).
     """
     if n < 2 or len(pag) < 2 * n:
         return pag, []
@@ -202,23 +224,87 @@ def mover_escorregados(pag: Pag, n: int, p: dict) -> tuple[Pag, list[dict]]:
                 if perto_passagem and _dist_dias_ano(d, refs[s]) <= lim_lugar and d not in mover:
                     mover[d] = dt.date(y, 1, 1) if z < y else dt.date(y, 12, 31)
                     break
+    prazo, perto = p.get("prazo_ano_aberto"), p.get("preencher_dias", 60)
+    if prazo and hoje:
+        for i, (d, _) in enumerate(pag):
+            h = homologo(pag[:i], d)
+            if d in mover or not h:
+                continue
+            prev = _mais_um_ano(h[0])
+            if prev.year != d.year - 1 or not 0 < (d - prev).days <= prazo:
+                continue
+            if any(x.year == prev.year and abs((x - prev).days) <= perto for x, _ in pag):
+                continue  # esse ano já tem o pagamento: não é um atraso
+            proprio = any(x.year == d.year and x > d and _dist_dias_ano(x, d) <= perto for x, _ in pag)
+            if d.year >= hoje.year or proprio:
+                mover[d] = dt.date(prev.year, 12, 31)
     if not mover:
         return pag, []
     novo = sorted(((mover.get(d, d), v) for d, v in pag), key=lambda x: x[0])
     return novo, [{"data": d.isoformat(), "conta_em": nd.year} for d, nd in sorted(mover.items())]
 
 
-def avaliar(pag: Pag, n: int, hoje: dt.date, proxima_ex: dt.date | None, p: dict) -> dict:
+def avaliar(pag: Pag, n: int, hoje: dt.date, proxima_ex: dt.date | None, p: dict,
+            nao_pagos: list[dt.date] | None = None) -> dict:
     """Tudo o que o resto do motor precisa. Para as ações regulares só {"tipo": "regular", ...}."""
     if not p.get("ativa", True) or not pag:
         return {"tipo": REGULAR, "a_confirmar": False, "mudou_em": None, "tipo_anterior": None}
     c = classificar(pag, n, p)
     if c["tipo"] != PADRAO:
         return c
-    lg = lugares(pag, n, hoje, proxima_ex, p)
+    lg = lugares(pag, n, hoje, proxima_ex, p, nao_pagos)
     h = homologo(pag[:-1], pag[-1][0])
     return {**c, **lg, "homologo_ultimo": h[1] if h else None,
-            "por_confirmar": any(x["estado"] in ("por_confirmar", "excluido") for x in lg["lugares"])}
+            "por_confirmar": any(x["estado"] in FALTAS for x in lg["lugares"])}
+
+
+def preencher_faltas(lugares_: list[dict], candidatos: Pag, p: dict) -> list[tuple[dt.date, float]]:
+    """Pagamentos marcados como extraordinários pelo detetor que caem perto (≤ `preencher_dias`) da
+    data prevista de um pagamento que não aparece: preenchem esse pagamento.
+
+    Devolve [(data, parte normal)]: até `preencher_fator` × o homólogo conta todo como normal; acima
+    disso, a parte normal é o valor do homólogo (o resto continua extraordinário). Cada pagamento
+    preenche no máximo UMA falta e cada falta é preenchida no máximo uma vez (o mais perto primeiro).
+    """
+    dias, fator = p.get("preencher_dias", 60), p.get("preencher_fator", 2.0)
+    pares = []
+    for i, l in enumerate(lugares_):
+        if l["estado"] == "nao_pago":
+            continue
+        prev, hom = dt.date.fromisoformat(l["prevista"]), dt.date.fromisoformat(l["homologo"])
+        for d, v in candidatos:
+            dist = abs((d - prev).days)
+            if dist <= dias and (d - hom).days > 200 and v > 0:
+                pares.append((dist, i, d, v))
+    usados_l, usados_d, out = set(), set(), []
+    for _, i, d, v in sorted(pares):
+        if i in usados_l or d in usados_d:
+            continue
+        usados_l.add(i)
+        usados_d.add(d)
+        h = lugares_[i]["valor_homologo"]
+        out.append((d, v if v <= fator * h else h))
+    return sorted(out)
+
+
+def ano_em_aberto(pdr: dict, hoje: dt.date, p: dict, sem_prazo: bool = False,
+                  suspenso: bool = False) -> dict | None:
+    """Ano civil já fechado com UM pagamento em falta: fica "em aberto" — não conta como corte nem
+    como ano sem cortes (o nível fica como estava) — até `prazo_ano_aberto` dias depois da data
+    prevista. Conta logo (None) se faltarem dois pagamentos, se houver um "não pago" ou uma
+    suspensão confirmados à mão. `sem_prazo`: empresa a ser comprada (fica em aberto até se saber)."""
+    if pdr.get("tipo") != PADRAO or suspenso:
+        return None
+    faltas = [x for x in pdr.get("lugares") or [] if x["estado"] in FALTAS]
+    if len(faltas) != 1 or faltas[0]["estado"] == "nao_pago":
+        return None
+    prev = dt.date.fromisoformat(faltas[0]["prevista"])
+    if prev.year >= hoje.year:
+        return None  # o ano ainda não fechou: não há nada a segurar
+    ate = prev + dt.timedelta(days=p.get("prazo_ano_aberto", 90))
+    if hoje > ate and not sem_prazo:
+        return None
+    return {"ano": prev.year, "ate": None if sem_prazo else ate.isoformat(), "prevista": prev.isoformat()}
 
 
 def valor_para(lugares_: list[dict], data_ex: dt.date, dias: int = 60) -> float | None:

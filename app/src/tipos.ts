@@ -141,7 +141,11 @@ export interface Acao {
   /** repetição dos pagamentos: "não recorrente" e "histórico insuficiente" não se anualizam */
   recorrencia?: Recorrencia
   /** fora do ranking: preço desatualizado ou já não negociada (abre pela pesquisa, Favoritos e Carteira) */
-  fora_do_ranking?: 'desatualizado' | 'nao_negociada'
+  fora_do_ranking?: 'desatualizado' | 'nao_negociada' | 'a_ser_comprada'
+  /** ano já fechado com um pagamento em falta: não conta como corte nem como ano sem cortes até `ate` */
+  ano_em_aberto?: { ano: number; ate: string | null; prevista: string } | null
+  /** empresa a ser comprada (confirmação à mão, com fonte) */
+  aquisicao?: { estado: 'em_curso' | 'concluida'; data: string; fonte: string; verificado_em: string } | null
 }
 
 export interface Recorrencia {
@@ -182,7 +186,9 @@ export interface AcaoDetalhe extends Acao {
   descricao_original: string | null
   descricao_estado: 'traduzida' | 'indisponivel' | 'vazia'
   descricao_servico: string | null
-  historico_dividendos: { data: string; valor: number; extraordinario: boolean; parte_extraordinaria: number }[]
+  historico_dividendos: { data: string; valor: number; extraordinario: boolean; parte_extraordinaria: number;
+    /** confirmado à mão (confirmacoes.csv): 'a_mao' = o Yahoo não o tem; 'yahoo' = o Yahoo tem e passou a normal */
+    confirmado?: 'a_mao' | 'yahoo'; preenche_falta?: boolean }[]
   precos: { semanal: [string, number][]; mensal: [string, number][] }
   /** a mesma empresa/fundo noutras bolsas ou moedas da XTB (mesmo ISIN); EUR primeiro */
   versoes_xtb?: { ticker: string; moeda: string; nome: string }[]

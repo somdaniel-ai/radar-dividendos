@@ -197,3 +197,61 @@ def _juntar_versoes(itens: list[dict], lista_xtb: list[dict]) -> None:
         i["versoes_xtb"] = sorted(
             ({"ticker": d["ticker_xtb"], "moeda": d.get("moeda") or "", "nome": d.get("nome") or ""} for d in grupo),
             key=lambda v: (v["moeda"] != "EUR", v["ticker"] != i["ticker_xtb"], v["ticker"]))
+
+
+# ——— Confirmações à mão (`confirmacoes.csv`) ———
+# Só dados públicos, com a fonte em cada linha. Tipos:
+#   pago            — pagamento normal que o Yahoo não mostra (ou mostra como extraordinário);
+#                     `valor` por ação (ou por ADR) na moeda da linha da XTB. Se o Yahoo já o tiver
+#                     (±10 dias), conta o do Yahoo (nunca em duplicado) e passa a normal.
+#   nao_pago        — a empresa não pagou esse pagamento (conta logo, sem "ano em aberto")
+#   suspenso        — dividendo suspenso desde `data` (dividendo anual 0 até haver pagamento novo)
+#   a_ser_comprada  — empresa a ser comprada (`estado`: em_curso, concluida, cancelada)
+#   calendario      — passou a pagar `valor` vezes por ano desde `data`
+TIPOS_CONFIRMACAO = ("pago", "nao_pago", "suspenso", "a_ser_comprada", "calendario")
+ESTADOS_COMPRA = ("em_curso", "concluida", "cancelada")
+COLUNAS_CONFIRMACOES = ["ticker_xtb", "tipo", "data", "valor", "estado", "verificado_em", "fonte", "nota"]
+
+
+def validar_confirmacao(r: dict, sufixos: dict[str, str] | None = None) -> str | None:
+    """Motivo pelo qual a linha é inválida (None = válida)."""
+    t = (r.get("ticker_xtb") or "").upper()
+    if not t or "." not in t:
+        return "ticker inválido"
+    if sufixos is not None and "." + t.rsplit(".", 1)[1] not in sufixos:
+        return f"sufixo desconhecido em {t}"
+    tipo = r.get("tipo")
+    if tipo not in TIPOS_CONFIRMACAO:
+        return f"tipo desconhecido: {tipo!r}"
+    for c in ("data", "verificado_em"):
+        try:
+            dt.date.fromisoformat(r.get(c) or "")
+        except ValueError:
+            return f"{c} inválida: {r.get(c)!r}"
+    if not (r.get("fonte") or "").startswith(("http://", "https://")):
+        return "falta a fonte (endereço público)"
+    if tipo in ("pago", "calendario"):
+        try:
+            v = float((r.get("valor") or "").replace(",", "."))
+        except ValueError:
+            return "valor inválido"
+        if v <= 0 or (tipo == "calendario" and v not in (1, 2, 3, 4, 6, 12)):
+            return "valor inválido"
+    if tipo == "a_ser_comprada" and r.get("estado") not in ESTADOS_COMPRA:
+        return f"estado da compra inválido: {r.get('estado')!r}"
+    return None
+
+
+def ler_confirmacoes(pasta: Path = PASTA) -> dict[str, list[dict]]:
+    """{ticker_xtb: [linha, …]} só com as linhas válidas (as inválidas ficam no registo, sem parar)."""
+    sufixos = ler_sufixos(pasta)
+    out: dict[str, list[dict]] = {}
+    for r in ler_csv(pasta / "confirmacoes.csv"):
+        erro = validar_confirmacao(r, sufixos)
+        if erro:
+            log.warning("Linha inválida em confirmacoes.csv (%s): %s", erro, r.get("ticker_xtb"))
+            continue
+        linha = {**r, "ticker_xtb": r["ticker_xtb"].upper(),
+                 "valor": float(r["valor"].replace(",", ".")) if r.get("valor") else None}
+        out.setdefault(linha["ticker_xtb"], []).append(linha)
+    return out

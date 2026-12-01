@@ -9,9 +9,9 @@ from __future__ import annotations
 import copy
 
 # Versão das regras de cálculo: aumenta sempre que uma mudança nas regras muda os números de muitas
-# ações (ex.: 2 = intercalar e final + extraordinários que se repetem todos os anos). Fica em cada
+# ações (2 = intercalar e final + extraordinários que se repetem todos os anos). Fica em cada
 # resumo; na noite em que muda, os alertas que dependem só desses números não são enviados.
-VERSAO_REGRAS = 2
+VERSAO_REGRAS = 3  # 3 = ano em aberto, pagamento extraordinário que preenche uma falta, confirmações à mão
 
 PARAMETROS_PADRAO: dict = {
     # 4. Universo
@@ -191,6 +191,21 @@ PARAMETROS_PADRAO: dict = {
         "escorregado_dias_passagem_ano": 45,
         "escorregado_dias_lugar": 60,
         "dias_aviso_mudanca": 60,  # aviso na página da ação depois de mudar de regra
+        # pagamento marcado como extraordinário que cai perto de um pagamento em falta: preenche-o
+        # (até `preencher_fator` × o homólogo conta todo como normal; acima disso, a parte normal é o
+        # valor do homólogo e o resto é extraordinário). Cada pagamento preenche só uma falta.
+        "preencher_dias": 60,
+        "preencher_fator": 2.0,
+        # ano civil fechado com um pagamento em falta: fica "em aberto" (não conta como corte nem como
+        # ano sem cortes) até N dias depois da data prevista. Medido no histórico (586 faltas de mais
+        # de 30 dias desde 2008): 31% sem nenhum pagamento no ano seguinte, 30% faltou só esse,
+        # 8% faltou dois anos seguidos, 31% chegou atrasado (63% destes até 90 dias).
+        "prazo_ano_aberto": 90,
+    },
+    # confirmações à mão (universo/confirmacoes.csv)
+    "confirmacoes": {
+        "dias_mesmo_pagamento": 10,  # um pagamento do Yahoo a ≤ N dias é o mesmo (nunca em duplicado)
+        "dias_rever": 180,  # "suspenso", "não pago" e "a ser comprada" sem revisão há mais de N dias → aviso
     },
 }
 

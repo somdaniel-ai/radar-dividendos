@@ -41,7 +41,7 @@ def _extras_manuais(div: pd.Series, extras: dict[str, float] | None) -> pd.Serie
 def analisar(base: dict, df_precos: pd.DataFrame, dividendos: pd.Series, perfil: dict,
              cambio_eur: float | None, hoje: dt.date, p: dict,
              extras_manuais: dict[str, float] | None = None, cotacao_xtb: dict | None = None,
-             rejeitados: list[str] | None = None) -> dict:
+             rejeitados: list[str] | None = None, confirmacoes: list[dict] | None = None) -> dict:
     """Calcula todas as métricas de um instrumento.
 
     `base` tem a identificação vinda do universo (ticker_xtb, ticker_yahoo, nome, tipo).
@@ -49,11 +49,19 @@ def analisar(base: dict, df_precos: pd.DataFrame, dividendos: pd.Series, perfil:
     `extras_manuais` = {data: valor} da parte extraordinária de pagamentos (extraordinarios.csv).
     `cotacao_xtb` = cotação da linha que existe na XTB quando os dados de rendimento vêm de
     outra bolsa (ex.: BCE.US em USD, com dados de BCE.TO): {'simbolo','preco','moeda','variacao_dia','cambio_eur'}.
+    `confirmacoes` = linhas de confirmacoes.csv desta ação (pagamentos que o Yahoo não mostra,
+    "não pago", suspensão, empresa a ser comprada, mudança de calendário).
     Devolve {'resumo': {...}, 'detalhe': {...}}.
     """
     pf, pp, pc, pt = p["frequencia"], p["preco"], p["consistencia"], p["pontuacao"]
+    ppd = p.get("padrao") or PARAMETROS_PADRAO["padrao"]
+    pcf = p.get("confirmacoes") or PARAMETROS_PADRAO["confirmacoes"]
+    conf = _confirmacoes_por_tipo(confirmacoes, hoje)
+    avisos = []
 
     div = frequencia.limpar_dividendos(dividendos)
+    # 0) pagamentos confirmados à mão: entram uma só vez (se o Yahoo já o tiver, conta o do Yahoo)
+    div, confirmados = _juntar_confirmados(div, conf["pago"], pcf["dias_mesmo_pagamento"])
     # 1) extras declarados à mão: separa a parte extra do pagamento
     parte_manual = _extras_manuais(div, extras_manuais)
     base_div = (div - parte_manual)
@@ -68,16 +76,43 @@ def analisar(base: dict, df_precos: pd.DataFrame, dividendos: pd.Series, perfil:
         por_contagem = frequencia.marcar_excesso_no_ano(cand, f0["pagamentos_ano"], f0["mediana_intervalo"],
                                                         pf["fracao_intervalo_fora_ritmo"])
         extra = extra | por_contagem.reindex(extra.index, fill_value=False)
+    # um pagamento confirmado à mão como normal nunca é extraordinário
+    for d in confirmados:
+        if d in extra.index:
+            extra[d] = False
     normais = base_div[~extra] if pf["excluir_extraordinarios"] else div
-    freq = frequencia.detetar_frequencia(normais, pf)
+    freq = _calendario(frequencia.detetar_frequencia(normais, pf), conf["calendario"])
+
+    # 4) intercalar e final: um pagamento marcado como extraordinário que cai perto de um pagamento em
+    # falta preenche-o (ex.: final que subiu muito, especial pago junto com o normal, ETF com pico)
+    prox_ex_d = pd.Timestamp(perfil["proxima_ex"]).date() if perfil.get("proxima_ex") else None
+    if prox_ex_d and len(normais) and prox_ex_d <= normais.index[-1].date():
+        prox_ex_d = None  # o Yahoo repete muitas vezes a data ex do último pagamento: não é nova
+    nao_pagos = [dt.date.fromisoformat(x["data"]) for x in conf["nao_pago"]]
+    parte_dividida = pd.Series(0.0, index=base_div.index)
+    preenchidos: list[dt.date] = []
+    if pf["excluir_extraordinarios"] and extra.any():
+        pre = padrao.avaliar([(d.date(), float(v)) for d, v in normais.items()], freq["pagamentos_ano"], hoje,
+                             prox_ex_d, ppd, nao_pagos)
+        if pre["tipo"] == padrao.PADRAO:
+            cand = [(d.date(), float(v)) for d, v in base_div[extra].items()]
+            for d, normal in padrao.preencher_faltas(pre["lugares"], cand, ppd):
+                ts = pd.Timestamp(d)
+                extra[ts] = False
+                parte_dividida[ts] = max(0.0, float(base_div[ts]) - normal)
+                base_div[ts] = normal
+                preenchidos.append(d)
+            if preenchidos:
+                normais = base_div[~extra]
+                freq = _calendario(frequencia.detetar_frequencia(normais, pf), conf["calendario"])
     # parte extraordinária de cada pagamento (para o histórico e para o TTM)
-    parte_extra = parte_manual.add(base_div[extra], fill_value=0.0).reindex(div.index, fill_value=0.0)
+    parte_extra = parte_manual.add(base_div[extra], fill_value=0.0).add(parte_dividida[parte_dividida > 0],
+                                                                         fill_value=0.0).reindex(div.index, fill_value=0.0)
     tem_extra = parte_extra > 1e-9
 
     cat = categoria.detetar_categoria(base.get("tipo"), perfil.get("tipo_yahoo"),
                                       perfil.get("industria_original", perfil.get("industria")),
                                       perfil.get("descricao"), perfil.get("nome") or base.get("nome"))
-    avisos = []
     if cat == "CEF":
         avisos.append({"codigo": "devolucao_capital", "texto": categoria.AVISO_CEF})
 
@@ -104,12 +139,8 @@ def analisar(base: dict, df_precos: pd.DataFrame, dividendos: pd.Series, perfil:
     if rec["texto"]:
         avisos.append({"codigo": "recorrencia_" + rec["estado"], "texto": rec["texto"]})
     # dividendo intercalar e final (valores diferentes, sempre pela mesma ordem): ver calculos/padrao.py
-    ppd = p.get("padrao") or PARAMETROS_PADRAO["padrao"]
     pag_lista = [(d.date(), float(v)) for d, v in normais.items()]
-    prox_ex_d = pd.Timestamp(perfil["proxima_ex"]).date() if perfil.get("proxima_ex") else None
-    if prox_ex_d and pag_lista and prox_ex_d <= pag_lista[-1][0]:
-        prox_ex_d = None  # o Yahoo repete muitas vezes a data ex do último pagamento: não é nova
-    pdr = padrao.avaliar(pag_lista, freq["pagamentos_ano"], hoje, prox_ex_d, ppd) if rec["anualizar"]         else padrao.avaliar([], 0, hoje, None, ppd)
+    pdr = padrao.avaliar(pag_lista, freq["pagamentos_ano"], hoje, prox_ex_d, ppd, nao_pagos) if rec["anualizar"]         else padrao.avaliar([], 0, hoje, None, ppd)
     e_padrao = pdr["tipo"] == padrao.PADRAO
     anual_regra_antiga = da["anual"]
     if e_padrao:
@@ -125,6 +156,25 @@ def analisar(base: dict, df_precos: pd.DataFrame, dividendos: pd.Series, perfil:
             f"Desde {pdr['mudou_em'].strftime('%d/%m/%Y')} a previsão do dividendo usa a regra de {agora} "
             f"(antes: {antes}). Dividendo anual com a regra antiga: {anual_regra_antiga:.4g}; "
             f"com a regra atual: {da['anual']:.4g}.")})
+    # confirmações à mão: suspensão, empresa a ser comprada, linhas por rever
+    ult_normal = normais.index[-1].date() if len(normais) else None
+    susp = _suspensao(conf["suspenso"], ult_normal)
+    if susp:
+        da["anual"] = 0.0
+        avisos.append({"codigo": "dividendo_suspenso", "texto": (
+            f"Dividendo suspenso desde {_dmy(susp['data'])} (confirmado à mão: {susp.get('nota') or susp['fonte']}). "
+            "O dividendo anual conta como 0 até haver um pagamento novo.")})
+    compra = conf["a_ser_comprada"][-1] if conf["a_ser_comprada"] else None
+    compra = compra if compra and compra["estado"] != "cancelada" else None
+    if compra:
+        estado = "concluída" if compra["estado"] == "concluida" else "em curso"
+        avisos.append({"codigo": "a_ser_comprada", "texto": " ".join(x for x in (
+            "Empresa a ser comprada: o dividendo pode acabar.", compra.get("nota") or "",
+            f"(estado: {estado}; verificado a {_dmy(compra['verificado_em'])}).",
+            "Fica fora do ranking e das sugestões.") if x)})
+    rever = _confirmacoes_a_rever(conf, normais, hoje, pcf["dias_rever"], ppd.get("preencher_dias", 60))
+    if rever:
+        avisos.append({"codigo": "confirmacao_rever", "texto": "Confirmação à mão por rever: " + "; ".join(rever) + "."})
     anual_eur = da["anual"] * fx if fx else None
     imposto = rendimento.taxa_imposto(perfil.get("pais"), p["impostos"])
     y = rendimento.yields(anual_eur or 0.0, preco_eur, imposto["taxa"])
@@ -168,7 +218,7 @@ def analisar(base: dict, df_precos: pd.DataFrame, dividendos: pd.Series, perfil:
     justo_pont_eur = justo_h_eur if usar_hist else justo_eur
 
     # possíveis extraordinários (avisos a confirmar), sem os já declarados ou rejeitados
-    ja_decididos = list((extras_manuais or {}).keys()) + list(rejeitados or [])
+    ja_decididos = list((extras_manuais or {}).keys()) + list(rejeitados or [])         + [d.date().isoformat() for d in confirmados] + [d.isoformat() for d in preenchidos]
     suspeitos = [s for s in frequencia.suspeitos_extraordinarios(normais, hoje.year, pf, freq["pagamentos_ano"])
                  if not any(abs((pd.Timestamp(s["data"]) - pd.Timestamp(x)).days) <= 5 for x in ja_decididos)]
     if suspeitos:
@@ -191,12 +241,29 @@ def analisar(base: dict, df_precos: pd.DataFrame, dividendos: pd.Series, perfil:
     escorregados = []
     normais_anos = normais
     if e_padrao:
-        movida, escorregados = padrao.mover_escorregados(pag_lista, freq["pagamentos_ano"], ppd)
+        movida, escorregados = padrao.mover_escorregados(pag_lista, freq["pagamentos_ano"], ppd, hoje)
         if escorregados:
             normais_anos = pd.Series([v for _, v in movida], index=pd.to_datetime([d for d, _ in movida]))
-    met = consistencia.metricas(normais_anos, hoje.year, pc)
+    # ano já fechado com um pagamento em falta: fica "em aberto" (o nível fica como estava) até ao
+    # prazo; um "não pago", uma suspensão ou dois pagamentos em falta contam logo
+    aberto = padrao.ano_em_aberto(pdr, hoje, ppd, sem_prazo=bool(compra and compra["estado"] == "em_curso"),
+                                  suspenso=bool(susp)) if e_padrao else None
+    ano_ref = aberto["ano"] if aberto else hoje.year
+    if aberto:
+        ate = f"até {_dmy(aberto['ate'])}" if aberto["ate"] else "enquanto a compra estiver em curso"
+        avisos.append({"codigo": "ano_em_aberto", "texto": (
+            f"Ano {aberto['ano']} incompleto, por confirmar {ate}: falta o pagamento previsto para cerca de "
+            f"{_dmy(aberto['prevista'])}. Até lá esse ano não conta como corte nem como ano sem cortes"
+            + (". Está em nível 0 por atraso, que pode ser uma falha nos dados; volta ao normal quando o "
+               "pagamento aparecer." if atrasado and not susp else ", e o nível fica como estava."))})
+    met = consistencia.metricas(normais_anos, ano_ref, pc)
     sem_dados = preco is None or not fx or len(div) == 0
-    niv = consistencia.nivel(met, freq["pagamentos_ano"], atrasado, sem_dados, pc)
+    niv = consistencia.nivel(met, freq["pagamentos_ano"], atrasado or bool(susp), sem_dados, pc)
+    if susp and not sem_dados:
+        niv = {**niv, "motivos": [f"Dividendo suspenso (confirmado à mão, desde {_dmy(susp['data'])})."]}
+    elif aberto and atrasado and not sem_dados:
+        niv = {**niv, "motivos": [f"Nível 0 por atraso: falta o pagamento previsto para cerca de {_dmy(aberto['prevista'])}. "
+                                  "Pode ser uma falha nos dados; volta ao normal quando o pagamento aparecer."]}
 
     arm = pontuacao.armadilhas(y["liquido"], perfil.get("payout"), var12, atrasado, pt, cat)
     bat = pontuacao.fora_batentes(y["liquido"], pt)
@@ -288,7 +355,9 @@ def analisar(base: dict, df_precos: pd.DataFrame, dividendos: pd.Series, perfil:
                          for k, v in met.items() if k != "valores_anuais"},
         # valores anuais comparáveis (para a app recalcular a consistência com outros limites)
         "valores_anuais": met["valores_anuais"],
-        "ano_referencia": hoje.year,
+        "ano_referencia": ano_ref,
+        "ano_em_aberto": aberto,
+        "aquisicao": ({k: compra[k] for k in ("estado", "data", "fonte", "verificado_em")} if compra else None),
         "nivel": niv,
         "armadilhas": arm,
         "fora_batentes": bat,
@@ -303,13 +372,85 @@ def analisar(base: dict, df_precos: pd.DataFrame, dividendos: pd.Series, perfil:
         "descricao": (perfil.get("descricao") or None),
         "historico_dividendos": [
             {"data": _data(d), "valor": _r(v), "extraordinario": bool(parte_extra[d] > 1e-9),
-             "parte_extraordinaria": _r(parte_extra[d])}
+             "parte_extraordinaria": _r(parte_extra[d]),
+             **({"confirmado": confirmados[d]} if d in confirmados else {}),
+             **({"preenche_falta": True} if d.date() in preenchidos else {})}
             for d, v in div.items()
         ],
         "valores_anuais": met["valores_anuais"],
         "precos": _serie_precos(df_precos, hoje),
     }
     return {"resumo": resumo, "detalhe": detalhe}
+
+
+def _dmy(iso) -> str:
+    return dt.date.fromisoformat(str(iso)[:10]).strftime("%d/%m/%Y")
+
+
+def _confirmacoes_por_tipo(linhas: list[dict] | None, hoje: dt.date) -> dict[str, list[dict]]:
+    """Linhas de confirmacoes.csv por tipo (só as com data até hoje), da mais antiga à mais recente."""
+    out = {t: [] for t in ("pago", "nao_pago", "suspenso", "a_ser_comprada", "calendario")}
+    for r in sorted(linhas or [], key=lambda x: x["data"]):
+        if r["tipo"] in out and r["data"] <= hoje.isoformat():
+            out[r["tipo"]].append(r)
+    return out
+
+
+def _juntar_confirmados(div: pd.Series, pagos: list[dict], dias: int) -> tuple[pd.Series, dict]:
+    """Junta os pagamentos confirmados à mão. Se o Yahoo já tiver um pagamento a ≤ `dias` dias, conta
+    o do Yahoo (nunca os dois). Devolve (série, {data: "yahoo" | "a_mao"})."""
+    marcados: dict = {}
+    novos: dict = {}
+    for r in pagos:
+        ts = pd.Timestamp(r["data"])
+        perto = div.index[abs((div.index - ts).days) <= dias] if len(div) else []
+        if len(perto):
+            marcados[perto[abs((perto - ts).days).argmin()]] = "yahoo"
+        elif ts not in novos:
+            novos[ts] = float(r["valor"])
+    if novos:
+        div = pd.concat([div, pd.Series(novos, dtype=float)]).sort_index()
+        marcados.update({ts: "a_mao" for ts in novos})
+    return div, marcados
+
+
+def _calendario(freq: dict, linhas: list[dict]) -> dict:
+    """Mudança de calendário confirmada à mão (ex.: passou a pagar uma vez por ano)."""
+    if not linhas:
+        return freq
+    n = int(linhas[-1]["valor"])
+    nomes = {1: "Anual", 2: "Semestral", 3: "Quadrimestral", 4: "Trimestral", 6: "Bimestral", 12: "Mensal"}
+    return {**freq, "pagamentos_ano": n, "mediana_intervalo": 365 / n, "nome": nomes.get(n, freq.get("nome"))}
+
+
+def _suspensao(linhas: list[dict], ultimo_normal: dt.date | None) -> dict | None:
+    """Suspensão confirmada à mão que ainda vale (sem pagamento normal depois dela)."""
+    if not linhas:
+        return None
+    s = linhas[-1]
+    if ultimo_normal and ultimo_normal > dt.date.fromisoformat(s["data"]) + dt.timedelta(days=15):
+        return None  # voltou a pagar: a linha fica por rever (ver _confirmacoes_a_rever)
+    return s
+
+
+def _confirmacoes_a_rever(conf: dict, normais: pd.Series, hoje: dt.date, dias_rever: int, dias_perto: int) -> list[str]:
+    """Linhas "suspenso", "não pago" e "a ser comprada" que precisam de ser revistas: apareceu um
+    pagamento novo ou passaram `dias_rever` dias desde a última verificação."""
+    datas = [d.date() for d in normais.index]
+    nomes = {"suspenso": "suspensão", "nao_pago": "pagamento não pago", "a_ser_comprada": "compra da empresa"}
+    out = []
+    for tipo in ("suspenso", "nao_pago", "a_ser_comprada"):
+        for r in conf[tipo]:
+            d = dt.date.fromisoformat(r["data"])
+            if tipo == "nao_pago":
+                novo = any(abs((x - d).days) <= dias_perto for x in datas)
+            else:
+                novo = any(x > d + dt.timedelta(days=15) for x in datas)
+            if novo:
+                out.append(f"{nomes[tipo]} de {_dmy(r['data'])} — apareceu um pagamento depois")
+            elif (hoje - dt.date.fromisoformat(r["verificado_em"])).days > dias_rever:
+                out.append(f"{nomes[tipo]} de {_dmy(r['data'])} — verificada a {_dmy(r['verificado_em'])}")
+    return out
 
 
 def _avisos_padrao(pdr: dict, moeda: str | None, dias_excluir: int = 30) -> list[dict]:

@@ -262,11 +262,13 @@ export function VistaAcao({ dados }: { dados: AcaoDetalhe }) {
       {(a.armadilhas.length > 0 || a.avisos.length > 0 || a.fora_batentes || a.fora_do_ranking) && (
         <div className="space-y-2" data-avisos-acao>
           <ListaSinais sinais={[
-            ...(a.fora_do_ranking ? [{ codigo: 'fora_do_ranking', texto: a.preco_qualidade?.nota ?? 'Preço desatualizado: fora do ranking.' }] : []),
+            ...(a.fora_do_ranking === 'a_ser_comprada'
+              ? [{ codigo: 'a_ser_comprada', texto: a.avisos.find(x => x.codigo === 'a_ser_comprada')?.texto ?? 'Empresa a ser comprada: o dividendo pode acabar. Fica fora do ranking e das sugestões.' }]
+              : a.fora_do_ranking ? [{ codigo: 'fora_do_ranking', texto: a.preco_qualidade?.nota ?? 'Preço desatualizado: fora do ranking.' }] : []),
             ...a.armadilhas,
           ]} tipo="armadilha" />
           <ListaSinais sinais={[
-            ...a.avisos,
+            ...a.avisos.filter(x => !(a.fora_do_ranking === 'a_ser_comprada' && x.codigo === 'a_ser_comprada')),
             ...(a.fora_batentes ? [{ codigo: 'batentes', texto: `Yield líquido ${a.fora_batentes === 'abaixo' ? 'abaixo do mínimo' : 'acima do máximo'} definido (${pct(pp.yield_minimo, 0)}–${pct(pp.yield_maximo, 0)}).` }] : []),
           ]} tipo="aviso" />
         </div>
@@ -408,7 +410,10 @@ export function VistaAcao({ dados }: { dados: AcaoDetalhe }) {
             <tbody>
               {[...a.historico_dividendos].reverse().slice(0, 24).map(h => (
                 <tr key={h.data} className="border-t border-slate-100 dark:border-slate-800">
-                  <td className="py-1">{data(h.data)}</td>
+                  <td className="py-1">{data(h.data)}
+                    {h.confirmado && <span className="ml-1 text-xs text-slate-500" title={h.confirmado === 'a_mao' ? 'Confirmado à mão: o Yahoo não mostra este pagamento' : 'Confirmado à mão como dividendo normal'}>✓ confirmado</span>}
+                    {h.preenche_falta && !h.confirmado && <span className="ml-1 text-xs text-slate-500" title="Estava marcado como extraordinário, mas cai na data de um pagamento em falta: conta como esse pagamento">↺ pagamento habitual</span>}
+                  </td>
                   <td className="py-1 text-right">{moeda(h.valor, m, 4)}</td>
                   <td className="py-1 text-right text-amber-600">{h.parte_extraordinaria > 0 ? moeda(h.parte_extraordinaria, m, 4) : ''}</td>
                 </tr>
