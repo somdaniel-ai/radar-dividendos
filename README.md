@@ -304,6 +304,8 @@ A cópia local dos dados tem os preços, a triagem, as traduções e a lista da 
 - **Nunca vai para o Git:** as duas pastas estão no `.gitignore`. Assim, o repositório não cresce todas as noites.
 - **Fica na cache do GitHub Actions**, que não tem histórico. Cada execução guarda uma cópia nova; no fim, o passo "Arrumar a cache" apaga as antigas e ficam só as 3 mais recentes.
 - **É guardada mesmo que algum passo falhe**, para a noite seguinte continuar onde parou.
+- **Não tem dados pessoais:** um pull request pode ler a cache, por isso `pipeline/ferramentas/limpar_cache.py` limpa-a antes de ser guardada (e põe a mesma hora em todos os ficheiros). Se a limpeza falhar, a cópia não é guardada.
+- **Limpar dados antigos** (Actions, só à mão): apaga as cópias `dados-` e os registos anteriores a esta regra. Use primeiro **mostrar** e só depois **apagar**.
 - **Limites do GitHub (grátis):** até 10 GB de cache por repositório. Uma cache que não seja usada durante 7 dias é apagada automaticamente.
 
 **Se a cache for apagada** (ex.: as atualizações pararam mais de 7 dias):

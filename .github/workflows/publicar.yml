@@ -77,8 +77,11 @@ jobs:
           path: |
             pipeline/cache
             data
-          key: dados-${{ github.run_id }}
-          restore-keys: dados-
+          key: dados2-${{ github.run_id }}
+          # "dados-" são as cópias antigas (antes da ordem neutra): só servem na primeira vez
+          restore-keys: |
+            dados2-
+            dados-
 
       # Se a cache se perdeu (o GitHub apaga caches sem uso há 7 dias), vai buscar ao site
       # publicado o radar, as páginas das ações, as traduções e o estado da triagem.
@@ -88,6 +91,11 @@ jobs:
         run: |
           pip install -q requests
           python -m ferramentas.recuperar_publicado "https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/" || echo "Nada publicado ainda: começa do zero"
+
+      # antes de mais nada: se algum passo falhar a seguir, a cópia guardada já vai limpa
+      - name: Tirar da cópia o que possa revelar ações pessoais
+        working-directory: pipeline
+        run: python3 -m ferramentas.limpar_cache
 
       - name: Recuperar o modelo de tradução (cache)
         id: modelo
@@ -144,21 +152,28 @@ jobs:
           # RADAR_TRADUCAO_LIMITE_MES: "1500000"
         run: python -m radar.gerar
 
-      - name: Guardar a cópia local dos dados (cache), mesmo que algo tenha falhado
+      # a cache pode ser lida por um pull request: nada de pessoal, e a mesma hora em todos os ficheiros
+      - name: Limpar a cópia antes de a guardar
+        id: limpeza
         if: always()
+        working-directory: pipeline
+        run: python3 -m ferramentas.limpar_cache
+
+      - name: Guardar a cópia local dos dados (cache), mesmo que algo tenha falhado
+        if: always() && steps.limpeza.outcome == 'success'
         uses: actions/cache/save@v4
         with:
           path: |
             pipeline/cache
             data
-          key: dados-${{ github.run_id }}
+          key: dados2-${{ github.run_id }}
 
       - name: Arrumar a cache (fica só com as 3 cópias de dados mais recentes)
         if: always()
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh cache list --repo "$GITHUB_REPOSITORY" --key dados- --sort created_at --order desc --limit 100             --json id --jq '.[3:][].id' | xargs -r -n1 gh cache delete --repo "$GITHUB_REPOSITORY" || true
+          gh cache list --repo "$GITHUB_REPOSITORY" --key dados2- --sort created_at --order desc --limit 100             --json id --jq '.[3:][].id' | xargs -r -n1 gh cache delete --repo "$GITHUB_REPOSITORY" || true
 
       - uses: actions/setup-node@v4
         with:

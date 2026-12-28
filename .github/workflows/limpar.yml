@@ -1,0 +1,60 @@
+# Apaga as cópias de dados e os registos feitos antes da ordem neutra (ver
+# pipeline/ferramentas/limpar_github.py). Só corre à mão e só para o dono do repositório.
+#   1. Run workflow com "mostrar": lista o que seria apagado e não apaga nada.
+#   2. Run workflow com "apagar": volta a mostrar a lista e só depois apaga.
+# Serve uma vez: depois de usada, esta tarefa pode ser retirada.
+name: Limpar dados antigos
+
+on:
+  workflow_dispatch:
+    inputs:
+      modo:
+        description: "mostrar = só lista; apagar = lista e apaga (não se pode desfazer)"
+        type: choice
+        options: [mostrar, apagar]
+        default: mostrar
+
+permissions: {}
+
+# nunca ao mesmo tempo que o "Publicar app"
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  mostrar:
+    if: github.actor == github.repository_owner && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: pipeline/ferramentas
+          persist-credentials: false
+      - name: Mostrar o que seria apagado
+        working-directory: pipeline
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -m ferramentas.limpar_github
+
+  apagar:
+    needs: mostrar
+    if: inputs.modo == 'apagar'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: write # apagar caches e registos; só este passo a tem
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: pipeline/ferramentas
+          persist-credentials: false
+      - name: Apagar
+        working-directory: pipeline
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -m ferramentas.limpar_github --apagar
