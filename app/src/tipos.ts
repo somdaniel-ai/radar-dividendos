@@ -134,6 +134,10 @@ export interface Acao {
   preco_agora_em?: string
   desatualizado?: boolean
   posicao_ranking?: number | null
+  /** só na app: 'minha' = calculada com as decisões da conta; 'espera' = a decisão ainda não entrou; sem o campo = pública */
+  origem_pontuacao?: 'minha' | 'espera'
+  /** só na app, na versão da conta: quando o motor a calculou */
+  calculada_em?: string
   /** qualidade do preço (o Yahoo às vezes dá uma cotação parada há anos) */
   preco_qualidade?: PrecoQualidade
   /** primeira data com preços (para as barras "5 anos" e "Desde sempre") */

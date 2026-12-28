@@ -2,11 +2,13 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { SUPABASE_CHAVE_PUBLICA, SUPABASE_URL } from './config'
 
+export const CHAVE_SESSAO = 'radar.sessao'
+
 let cliente: Promise<SupabaseClient> | null = null
 
 export function obterCliente(): Promise<SupabaseClient> {
   cliente ??= import('@supabase/supabase-js').then(({ createClient }) => createClient(SUPABASE_URL, SUPABASE_CHAVE_PUBLICA, {
-    auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: 'pkce', storageKey: 'radar.sessao' },
+    auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: 'pkce', storageKey: CHAVE_SESSAO },
   }))
   return cliente
 }
@@ -19,7 +21,7 @@ export function enderecoRegresso(): string {
 /** Há uma sessão guardada (ou um regresso do login) — vale a pena carregar o cliente logo? */
 export function haSessaoGuardada(): boolean {
   try {
-    return !!localStorage.getItem('radar.sessao') || /[?&]code=/.test(window.location.search)
+    return !!localStorage.getItem(CHAVE_SESSAO) || /[?&]code=/.test(window.location.search)
   } catch {
     return false
   }

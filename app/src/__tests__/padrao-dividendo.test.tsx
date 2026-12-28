@@ -53,7 +53,7 @@ describe('intercalar e final', () => {
     const det = { ...nn(pd), ...mais, historico_dividendos: [], precos: { semanal: [['2026-11-27', 40]], mensal: [['2026-11-30', 40]] } } as unknown as AcaoDetalhe
     const ctx = { aCarregar: false, erro: null, padrao, params: padrao, acoes: [], hoje, meta: null, favoritos: new Set<string>(),
       alternarFavorito: () => {}, notas: {}, gravarNota: () => {}, naCarteira: new Set<string>(), colunas: {}, gravarColunas: () => {},
-      decisoes: {}, sessao: null } as unknown as Contexto
+      decisoes: {}, analises: {}, sessao: null } as unknown as Contexto
     return renderToString(<ContextoApp.Provider value={ctx}><MemoryRouter><VistaAcao dados={det} /></MemoryRouter></ContextoApp.Provider>).replace(/<!-- -->/g, '')
   }
   it('a nota separa "por confirmar" de "não apareceu"', () => {

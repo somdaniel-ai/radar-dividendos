@@ -135,10 +135,12 @@ def _semana(hoje: dt.date) -> str:
 
 
 def calcular(novos: dict[str, dict], antigos: dict[str, dict], ctx: dict, hoje: dt.date,
-             tolerancia_igual: float = 0.01) -> list[dict]:
+             tolerancia_igual: float = 0.01, base_mudou: set[str] | None = None) -> list[dict]:
     """Alertas [{chave, tipo, ticker, titulo, texto}] para as ações da carteira e dos favoritos.
 
     `novos`/`antigos` = resumos do radar desta noite e da anterior, por ticker.
+    `base_mudou` = ações em que uma decisão da conta mudou os números (ver pessoais.py): tratam-se
+    como numa mudança de regras, para não dar aumentos, cortes ou preços justos falsos.
     """
     e = ctx["escolhas"]
     eur = bool(e.get("valores_em_euros", True))
@@ -170,6 +172,7 @@ def calcular(novos: dict[str, dict], antigos: dict[str, dict], ctx: dict, hoje: 
         # com regra nova. Uma ação não atualizada esta noite guarda o resumo (e a versão) anterior.
         vd = (v or {}).get("dividendo") or {}
         mudou_regra = bool(v) and (
+            t in (base_mudou or ()) or
             int(v.get("versao_regras") or 1) != int(a.get("versao_regras") or 1)
             or (vd.get("padrao") or {}).get("tipo", "regular") != padrao_novo.get("tipo", "regular"))
 

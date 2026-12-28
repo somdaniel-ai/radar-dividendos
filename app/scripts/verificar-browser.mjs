@@ -926,6 +926,11 @@ for (const [nome, largura] of [['meta-limites-pc', 1280], ['meta-limites-telemov
       cot[`EUR${base ?? a.moeda}=X`] = { preco: 1 / (a.cambio_eur * (base ? 100 : 1)), moeda: base ?? a.moeda, anterior: null, hora: null }
     }
   }
+  // uma ação com um extraordinário confirmado "nesta conta" (a inventada, não a do dono)
+  const daConta = favsAt[0]
+  const decisoesFalsas = [{ ticker: daConta.ticker, data: '2020-01-15', decisao: 'confirmar', valor_extra: 0.1, decidido_em: '2026-11-01T00:00:00Z' }]
+  const minhaFalsa = { ticker: daConta.ticker, decisoes: [{ data: '2020-01-15', decisao: 'confirmar', valor_extra: 0.1 }],
+    resumo: daConta, historico: [], calculado_em: daConta.atualizado_em }
   const inicio = new Date(Date.now() - 12 * 60000).toISOString()
   const preparar = async ctx => {
     await ctx.route(`${CONFIG.supabase_url}/**`, async rota => {
@@ -940,6 +945,8 @@ for (const [nome, largura] of [['meta-limites-pc', 1280], ['meta-limites-telemov
           a_correr: true, validade_token: new Date(Date.now() + 20 * 86400000).toISOString().replace('T', ' ').slice(0, 19) + ' UTC' })
       if (url.pathname.startsWith('/auth/v1/user')) return json(user)
       if (url.pathname === '/rest/v1/favoritos' && r.method() === 'GET') return json(favsAt.map(a => ({ ticker: a.ticker })))
+      if (url.pathname === '/rest/v1/extraordinarios_decisoes' && r.method() === 'GET') return json(decisoesFalsas)
+      if (url.pathname === '/rest/v1/analises_pessoais' && r.method() === 'GET') return json([minhaFalsa])
       if (r.method() === 'GET' || r.method() === 'HEAD') return json([], { headers: { 'content-range': '*/0' } })
       return rota.fulfill({ status: 201, body: '' })
     })
@@ -969,8 +976,32 @@ for (const [nome, largura] of [['meta-limites-pc', 1280], ['meta-limites-telemov
         if (!guardado?.precos?.[favsAt[0].ticker_yahoo]) erros.push('os preços não ficaram guardados neste aparelho')
       },
     })
+    // a sua pontuação (👤) e, depois de sair, a pública, sem cópia no aparelho
+    await verificar(nome.replace('atualizar', 'conta-pontuacao'), `#/acao/${daConta.ticker}`, {
+      largura, altura: largura < 500 ? 844 : 800, espera: '[data-origem-acao="minha"]', preparar,
+      armazenamento, extra: async (p, erros) => {
+        const cabe = async onde => { if ((await p.evaluate(() => document.documentElement.scrollWidth)) > largura) erros.push(`${onde}: scroll para o lado: ${await quemSai(p, largura)}`) }
+        await cabe('ação')
+        await p.evaluate(() => { location.hash = '#/favoritos' })
+        await p.waitForSelector('[data-linha-origem="minha"]', { timeout: 5000 }).catch(() => erros.push('a lista não diz que é a sua pontuação'))
+        if (!(await p.locator('[data-origem="minha"]:visible').count())) erros.push('falta a marca 👤 na lista')
+        await cabe('lista')
+        await p.screenshot({ path: `${PASTA}/${nome.replace('atualizar', 'conta-pontuacao')}-lista.png` })
+        if (!(await p.evaluate(() => localStorage.getItem('radar.analises')))) erros.push('a versão da conta não ficou guardada')
+        p.on('dialog', d => void d.accept())
+        await p.evaluate(() => { location.hash = '#/definicoes' })
+        await p.locator('button', { hasText: /^Sair$/ }).click()
+        await p.waitForFunction(() => !localStorage.getItem('radar.sessao') && !localStorage.getItem('radar.analises'), null, { timeout: 5000 })
+          .catch(() => erros.push('ao sair, ficou uma cópia no aparelho'))
+        await p.evaluate(t => { location.hash = `#/acao/${t}` }, daConta.ticker)
+        await p.waitForSelector('[data-origem-acao="publica"]', { timeout: 5000 }).catch(() => erros.push('depois de sair não voltou à pontuação pública'))
+      },
+    })
   }
 }
+
+// a pontuação pública, sem sessão
+await verificar('pontuacao-publica', '#/', { espera: '[data-linha-origem="publica"]' })
 
 await browser.close()
 servidor.kill()

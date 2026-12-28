@@ -9,6 +9,8 @@ import { Carregando, Cartao, Erro, Estrela, EtiquetaCategoria, ListaSinais } fro
 import { EtiquetaNivel, Legenda } from '../componentes/Nivel'
 import { recalcular, semDecididos } from '../lib/calculos'
 import { useApp } from '../lib/contexto'
+import { detalheMeu } from '../lib/pessoais'
+import { OrigemAcao } from '../componentes/OrigemPontuacao'
 import { lerAcao, usePedido } from '../lib/dados'
 import { useOrigem } from '../lib/posicao'
 import { data, dataHora, dias, euros, grande, moeda, numero, pct, pctSinal } from '../lib/formato'
@@ -161,9 +163,11 @@ function VersoesXtb({ versoes, atual }: { versoes: { ticker: string; moeda: stri
   )
 }
 
-export function VistaAcao({ dados }: { dados: AcaoDetalhe }) {
+export function VistaAcao({ dados: publicos }: { dados: AcaoDetalhe }) {
   const origem = useOrigem()
-  const { params, hoje, favoritos, alternarFavorito, notas, gravarNota, decisoes } = useApp()
+  const { params, hoje, favoritos, alternarFavorito, notas, gravarNota, decisoes, analises } = useApp()
+  // com uma confirmação sua, os números desta ação são os da sua conta
+  const dados = useMemo(() => detalheMeu(publicos, analises, decisoes), [publicos, analises, decisoes])
   const [vistaPreco, setVistaPreco] = useState<'5a' | 'sempre'>('5a')
   const [verLegenda, setVerLegenda] = useState(false)
   const [verOriginal, setVerOriginal] = useState(false)
@@ -173,6 +177,9 @@ export function VistaAcao({ dados }: { dados: AcaoDetalhe }) {
     const d = semDecididos(dados, decisoes)
     return { ...d, ...recalcular(d, params, hoje) }
   }, [dados, params, hoje, decisoes])
+
+  const pontosPublicos = useMemo(() => (params && dados !== publicos ? recalcular(publicos, params, hoje).pontuacao.total : null),
+    [dados, publicos, params, hoje])
 
   const serie = useMemo(() => {
     if (!dados) return []
@@ -215,6 +222,7 @@ export function VistaAcao({ dados }: { dados: AcaoDetalhe }) {
             <div className="text-right">
               <div className="text-3xl font-bold leading-none">{a.pontuacao.total.toFixed(0)}</div>
               <div className="text-xs text-slate-500">pontos (de 100)</div>
+              <OrigemAcao a={a} publica={pontosPublicos} />
             </div>
           </div>
         </div>

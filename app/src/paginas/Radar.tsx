@@ -7,6 +7,7 @@ import {
   Carregando, Cartao, Erro, Estrela, EtiquetaCategoria, IconesSinais, NOMES_CATEGORIA,
 } from '../componentes/Comuns'
 import { EscolherColunas } from '../componentes/Colunas'
+import { LinhaOrigem, MarcaOrigem } from '../componentes/OrigemPontuacao'
 import { EtiquetaNivel, Legenda } from '../componentes/Nivel'
 import { gravar, ler } from '../lib/armazenamento'
 import { useColunas } from '../lib/colunas'
@@ -154,7 +155,7 @@ export function Radar({ soFavoritos = false }: { soFavoritos?: boolean }) {
             <div className="flex flex-wrap items-center gap-1">
               <span className="font-semibold">{a.ticker}</span>
               <EtiquetaCategoria categoria={a.categoria} />
-              {naCarteira.has(a.ticker) && <span title="Está na sua carteira" aria-label="Na carteira">💼</span>}
+              <MarcaOrigem a={a} />{naCarteira.has(a.ticker) && <span title="Está na sua carteira" aria-label="Na carteira">💼</span>}
               {notas[a.ticker] && <span title={notas[a.ticker]} aria-label="Tem nota">📝</span>}
             </div>
             <div className="min-w-[8rem] max-w-[15rem] text-xs leading-snug text-slate-500">{a.nome}</div>
@@ -262,6 +263,8 @@ export function Radar({ soFavoritos = false }: { soFavoritos?: boolean }) {
       {soFavoritos && favoritos.size === 0 && (
         <Cartao><p className="text-sm">Ainda não tem favoritos. Toque na ☆ de uma ação no Radar para a acrescentar.</p></Cartao>
       )}
+
+      <LinhaOrigem />
 
       {/* pesquisa + categorias */}
       <div className="space-y-2">
@@ -401,7 +404,7 @@ export function Radar({ soFavoritos = false }: { soFavoritos?: boolean }) {
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-1.5">
                       <span className="font-semibold">{a.ticker}</span>
-                      {naCarteira.has(a.ticker) && <span title="Está na sua carteira" aria-label="Na carteira">💼</span>}
+                      <MarcaOrigem a={a} />{naCarteira.has(a.ticker) && <span title="Está na sua carteira" aria-label="Na carteira">💼</span>}
                       <EtiquetaNivel nivel={a.nivel.nivel} curta />
                       <EtiquetaCategoria categoria={a.categoria} />
                       <IconesSinais sinais={[...a.armadilhas, ...a.avisos]} />

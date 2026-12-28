@@ -125,7 +125,8 @@ export function Suspeitos() {
         {sessao ? (
           <p data-decisoes-conta>
             <b>Como as decisões entram nos cálculos:</b> ficam guardadas na sua conta e o motor de dados lê-as sozinho todas as noites.
-            A mudança aparece na próxima atualização.
+            As contas com as suas confirmações ficam só na sua conta: o site público não as usa nem mostra em que ações decidiu.
+            A mudança aparece na próxima atualização, com a marca 👤.
           </p>
         ) : (
           <p data-decisoes-conta>

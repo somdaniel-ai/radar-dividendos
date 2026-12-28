@@ -24,7 +24,7 @@ const acoes: AcaoCalculada[] = casos.map(c => {
 const ctx = {
   aCarregar: false, erro: null, padrao, params: padrao, acoes, hoje, meta: null,
   favoritos: new Set<string>(), alternarFavorito: () => {}, notas: {}, gravarNota: () => {}, naCarteira: new Set<string>(),
-  colunas: {}, gravarColunas: () => {}, decisoes: {}, sessao: null,
+  colunas: {}, gravarColunas: () => {}, decisoes: {}, analises: {}, sessao: null,
 } as unknown as Contexto
 const desenhar = (el: React.ReactNode, c: Partial<Contexto> = {}) =>
   limpo(renderToString(<ContextoApp.Provider value={{ ...ctx, ...c }}><MemoryRouter>{el}</MemoryRouter></ContextoApp.Provider>))

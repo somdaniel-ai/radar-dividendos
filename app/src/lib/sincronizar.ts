@@ -139,7 +139,7 @@ function verificar<T>(r: { data: T; error: { message: string } | null }): T {
 }
 
 /** A tabela ainda não foi criada no Supabase (migração por correr)? Então não bloqueia o resto. */
-const semTabela = (e: { code?: string; message: string } | null) =>
+export const semTabela = (e: { code?: string; message: string } | null) =>
   !!e && (e.code === 'PGRST205' || e.code === '42P01' || /could not find the table|does not exist/i.test(e.message))
 
 export function backendSupabase(cliente: SupabaseClient): Backend {

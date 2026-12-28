@@ -41,12 +41,13 @@ Não há servidor próprio. O motor em Python gera JSON estático, publicado com
 ```
 Yahoo + PDF da XTB → pipeline/radar/gerar.py → data/*.json → app/public/data → app (recalcula no browser)
                               ↕ chave do motor                                  ↕ RLS
-                              Supabase (carteira, favoritos, decisões, alertas) ← ─ ┘
+                              Supabase (carteira, favoritos, decisões, alertas, versões pessoais) ← ─ ┘
 ```
 
 - **`gerar.py`** orquestra a execução: universo (`universo.py`, `xtb.py`) → agenda com limite de tempo (`agenda.py`) → Yahoo com cache incremental (`fornecedores/`, `cache.py`) → `analisar.py` → traduções, alertas e ficheiros JSON. Uma execução pode ficar a meio: o que não foi processado mantém a versão anterior.
 - **`analisar.py`** junta os cálculos de um instrumento, sem rede: `calculos/`, `qualidade.py` (preço confirmado com o último fecho) e `recorrencia.py` (pagamentos que não se repetem). Devolve um **resumo** (vai para `radar.json`, que a app descarrega inteiro: manter pequeno) e um **detalhe** (`acoes/<TICKER>.json`).
-- Alguns passos comparam ações entre si e por isso são feitos em `gerar.py`, depois da análise: preços desatualizados, pagamentos repetidos, posição no ranking. Se mudarem o resumo, têm de reescrever também o detalhe.
+- **`pessoais.py`** e `app/src/lib/pessoais.ts`: os dados públicos nunca usam as decisões da conta. Para as ações com confirmações, o motor calcula uma segunda versão, guarda-a na tabela `analises_pessoais` (migração 0006) e usa-a nos alertas; a app só a aplica se as decisões com que foi calculada forem as atuais.
+- Alguns passos comparam ações entre si e por isso são feitos em `gerar.py`, depois da análise: preços desatualizados, pagamentos repetidos, posição no ranking. Se mudarem o resumo, têm de reescrever também o detalhe e ser aplicados às versões pessoais (`pessoais.completar`).
 - **`app/src/lib/contexto.tsx`** é o estado global: carrega o radar, aplica as Definições com `recalcular()` e gere os dados pessoais. Sem sessão ficam em `localStorage`; com sessão, `sincronizar.ts` envia-os para o Supabase através de uma fila que aguenta falta de rede.
 - As rotas usam `HashRouter` (GitHub Pages). Filtros e pesquisas ficam no endereço para o "voltar" os repor (`lib/posicao.ts`).
 - **Edge Functions** (`supabase/funcoes/`, Deno): `precos` e `atualizar`, para o botão ⟳. Os testes de `precos` estão em `app/src/__tests__/edge-precos.test.ts`.

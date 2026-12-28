@@ -13,8 +13,9 @@ import {
   backendSupabase, juntarDados, operacoesCarteira, operacoesPara, processarFila,
   type Cenario, type DadosPessoais, type Decisao, type Operacao,
 } from './sincronizar'
-import { enderecoRegresso, haSessaoGuardada, obterCliente } from './supabase'
+import { CHAVE_SESSAO, enderecoRegresso, haSessaoGuardada, obterCliente } from './supabase'
 import { operacoesSubstituir } from './copia'
+import { CHAVE_ANALISES, comMinhas, lerAnalises, type Analises } from './pessoais'
 
 export type Tema = 'auto' | 'claro' | 'escuro'
 
@@ -55,6 +56,8 @@ export interface Contexto {
   /** decisões sobre possíveis dividendos extraordinários ("TICKER|data") */
   decisoes: Record<string, Decisao>
   gravarDecisoes: (d: Record<string, Decisao>) => void
+  /** a versão da conta das ações com extraordinários confirmados (só leitura; feita pelo motor) */
+  analises: Analises
   /** cenários do simulador (por id); null apaga */
   cenarios: Record<string, Cenario>
   gravarCenario: (id: string, c: Cenario | null) => void
@@ -162,6 +165,8 @@ export function ProvedorApp({ children }: { children: ReactNode }) {
   const aEnviar = useRef(false)
   const ultimaLeitura = useRef(0)
   const [sync, setSync] = useState<EstadoSync>({ estado: 'local', pendentes: fila.current.length })
+  const [analises, setAnalises] = useState<Analises>(() => ler<Analises>(CHAVE_ANALISES, {}))
+  const analisesRef = useRef(analises)
   const [precosGuardados, setPrecosGuardados] = useState<PrecosAgora | null>(() => ler<PrecosAgora | null>(CHAVE_PRECOS, null))
 
   useEffect(() => {
@@ -192,6 +197,15 @@ export function ProvedorApp({ children }: { children: ReactNode }) {
     }
     atual.current = novo
     setPessoal(novo)
+  }, [])
+
+  /** A cópia, neste aparelho, das versões da conta ({} apaga-a). */
+  const guardarAnalises = useCallback((n: Analises) => {
+    if (n === analisesRef.current) return
+    analisesRef.current = n
+    if (Object.keys(n).length) gravar(CHAVE_ANALISES, n)
+    else apagar(CHAVE_ANALISES)
+    setAnalises(n)
   }, [])
 
   const guardarFila = useCallback((f: Operacao[]) => {
@@ -237,6 +251,12 @@ export function ProvedorApp({ children }: { children: ReactNode }) {
       // primeiro o que está por enviar (para não ser desfeito pela versão da conta)
       await processarFila(fila, backend, guardarFila)
       const conta = await backend.ler()
+      // se falhar, fica a última versão guardada (a página da ação mostra de quando é)
+      const minhas = await lerAnalises(c, analisesRef.current)
+        .catch(() => (ler<string | null>(K_UTIL, null) === s.id ? analisesRef.current : {}))
+      // terminou a sessão (ou mudou de conta) entretanto: não voltar a gravar nada neste aparelho
+      if (sessaoRef.current?.id !== s.id) return
+      guardarAnalises(minhas)
       ultimaLeitura.current = Date.now()
       if (ler<string | null>(K_UTIL, null) !== s.id) {
         // 1.ª vez com esta conta neste aparelho: juntar, sem perder nada
@@ -256,11 +276,11 @@ export function ProvedorApp({ children }: { children: ReactNode }) {
       }
       setSync({ estado: 'sincronizado', em: new Date().toISOString(), pendentes: fila.current.length })
     } catch (e) {
-      setSync({ estado: 'erro', mensagem: mensagemErro(e), pendentes: fila.current.length })
+      if (sessaoRef.current?.id === s.id) setSync({ estado: 'erro', mensagem: mensagemErro(e), pendentes: fila.current.length })
     } finally {
       aEnviar.current = false
     }
-  }, [substituir, guardarFila])
+  }, [substituir, guardarFila, guardarAnalises])
 
   const ligarCliente = useCallback(async () => {
     const c = await obterCliente()
@@ -275,7 +295,12 @@ export function ProvedorApp({ children }: { children: ReactNode }) {
       const mudou = nova?.id !== sessaoRef.current?.id
       sessaoRef.current = nova
       setSessao(nova)
-      if (!nova) setSync({ estado: 'local', pendentes: fila.current.length })
+      if (!nova) {
+        setSync({ estado: 'local', pendentes: fila.current.length })
+        // a sessão terminou (aqui, noutro separador, ou recusada pelo Supabase). Se só falta rede, a
+        // sessão continua guardada e a cópia fica, para se poder consultar
+        if (!haSessaoGuardada()) guardarAnalises({})
+      }
       else if (mudou) void atualizarDaConta()
     }
     // (o setTimeout evita chamar o Supabase de dentro do seu próprio aviso de sessão)
@@ -287,12 +312,13 @@ export function ProvedorApp({ children }: { children: ReactNode }) {
       window.history.replaceState(null, '', `${import.meta.env.BASE_URL}${window.location.hash || '#/'}`)
     }
     return c
-  }, [atualizarDaConta])
+  }, [atualizarDaConta, guardarAnalises])
 
   // ao abrir a app: se já houver sessão (ou se voltámos do login), liga-se logo
   useEffect(() => {
     if (haSessaoGuardada()) ligarCliente().catch(e => setSync({ estado: 'erro', mensagem: mensagemErro(e), pendentes: fila.current.length }))
-  }, [ligarCliente])
+    else guardarAnalises({}) // sem sessão não há cópia das versões da conta
+  }, [ligarCliente, guardarAnalises])
 
   // ao voltar à app (ex.: no iPhone) ou quando a rede volta: buscar o que mudou noutro aparelho
   useEffect(() => {
@@ -319,16 +345,19 @@ export function ProvedorApp({ children }: { children: ReactNode }) {
   }, [mudar])
 
   const sair = useCallback(async () => {
-    await cliente.current?.auth.signOut()
+    sessaoRef.current = null // o que estiver a meio de ser lido já não é gravado
+    // sem rede, o Supabase não termina a sessão: apaga-se na mesma neste aparelho
+    try { await cliente.current?.auth.signOut() } catch { /* sem rede */ }
+    apagar(CHAVE_SESSAO)
+    guardarAnalises({})
     // os dados ficam na conta; neste aparelho apaga-se a cópia (pode ser um aparelho partilhado)
     for (const k of [...Object.values(CHAVES), K_FILA, K_UTIL, CHAVE_PRECOS]) apagar(k)
     setPrecosGuardados(null)
     fila.current = []
-    sessaoRef.current = null
     setSessao(null)
     substituir(lerPessoal())
     setSync({ estado: 'local', pendentes: 0 })
-  }, [substituir])
+  }, [substituir, guardarAnalises])
 
   // ——— valores derivados e alterações ———
   const params = useMemo(() => (padrao ? fundir(padrao, pessoal.alteracoes) : null), [padrao, pessoal.alteracoes])
@@ -338,8 +367,8 @@ export function ProvedorApp({ children }: { children: ReactNode }) {
     [precosGuardados, meta?.gerado_em])
   const acoes = useMemo(() => {
     if (!radar || !params) return []
-    return aplicarPrecos(radar, precosAgora).map(a => recalcular(semDecididos(a, pessoal.decisoes), params, hoje))
-  }, [radar, params, hoje, precosAgora, pessoal.decisoes])
+    return aplicarPrecos(comMinhas(radar, analises, pessoal.decisoes), precosAgora).map(a => recalcular(semDecididos(a, pessoal.decisoes), params, hoje))
+  }, [radar, params, hoje, precosAgora, pessoal.decisoes, analises])
 
   const alterar = useCallback((caminho: string, valor: unknown) => {
     mudarDefinicoes({ alteracoes: definirEm(atual.current.alteracoes, caminho, valor) })
@@ -413,7 +442,7 @@ export function ProvedorApp({ children }: { children: ReactNode }) {
     alterar, repor, personalizado: Object.keys(pessoal.alteracoes).length > 0,
     favoritos, alternarFavorito, notas: pessoal.notas, gravarNota, tema, setTema,
     carteira: pessoal.carteira, gravarCarteira, naCarteira,
-    colunas: pessoal.colunas, gravarColunas, decisoes: pessoal.decisoes, gravarDecisoes,
+    colunas: pessoal.colunas, gravarColunas, decisoes: pessoal.decisoes, gravarDecisoes, analises,
     cenarios: pessoal.cenarios, gravarCenario,
     sessao, sync, entrar, sair, sincronizarAgora, precosAgora, atualizarPrecos, dadosPessoais, importarDados,
   }

@@ -113,7 +113,7 @@ A lista manual de ações (`pipeline/universo/universo_xtb.csv`) é a do dono or
 Serve para ter tudo igual no PC e no telemóvel, e é precisa para os alertas e o ⟳.
 
 1. Crie uma conta gratuita em https://supabase.com → **New project**. Região **Europe (Ireland)**. Guarde a palavra-passe da base de dados num gestor de palavras-passe: a app não a usa.
-2. No projeto: **SQL Editor** → **New query**. Cole o conteúdo de cada ficheiro de `supabase/migracoes/`, **por ordem** (`0001`, `0002`, `0003`, `0004`), e carregue em **Run** em cada um.
+2. No projeto: **SQL Editor** → **New query**. Cole o conteúdo de cada ficheiro de `supabase/migracoes/`, **por ordem** (de `0001` a `0006`), e carregue em **Run** em cada um.
 3. Login com o GitHub. No GitHub: foto → **Settings** → **Developer settings** → **OAuth Apps** → **New OAuth App**:
    - Homepage URL = o seu site;
    - Authorization callback URL = `https://<id do projeto>.supabase.co/auth/v1/callback`.
@@ -417,10 +417,17 @@ O pipeline assinala automaticamente pagamentos que parecem extraordinários. Os 
 Funciona assim:
 1. Os pagamentos assinalados aparecem com ❓ e numa lista nas **Definições**, onde pode confirmar cada um (indicando a parte extra) ou rejeitá-lo.
 2. Enquanto não decidir, contam como normais.
-3. Com sessão iniciada, as decisões ficam na conta e o pipeline **lê-as sozinho todas as noites**. A mudança aparece na atualização seguinte.
+3. Com sessão iniciada, as decisões ficam na conta e o pipeline **lê-as sozinho todas as noites**. A mudança aparece na atualização seguinte, **só para si** (ver abaixo).
 4. Sem sessão, ficam só no aparelho. O botão **Copiar decisões** gera as linhas para `extraordinarios.csv` (confirmados) e `extraordinarios_rejeitados.csv` (rejeitados), que também continuam a ser lidos. Se a mesma data estiver nos dois lados, ganha a decisão da conta.
 
 **Como o pipeline lê as decisões com o mínimo de acesso:** não usa a chave secreta do Supabase (que daria acesso a tudo, incluindo a carteira). Usa a chave publicável (pública) e uma **chave do motor**, guardada nos Secrets do GitHub como `SUPABASE_CHAVE_MOTOR`. Essa chave só serve para chamar a função `decisoes_motor`, que devolve apenas ticker, data, decisão e parte extra (ver `supabase/migracoes/0002_motor_decisoes.sql`). No Supabase fica só a "impressão digital" (SHA-256) da chave. Para trocar a chave: no SQL Editor, `select privado.nova_chave_motor();` e copiar o resultado para o segredo do GitHub (a antiga deixa de funcionar). Sem o segredo, o pipeline usa só os ficheiros CSV.
+
+**A sua pontuação e a pública:** o site público só usa os ficheiros CSV, nunca as decisões da conta. Para as ações em que confirmou um extraordinário, o motor calcula à parte a sua versão e guarda-a no Supabase (migração 0006), onde só a sua conta a lê.
+- **👤 A sua pontuação:** com sessão iniciada, a app usa a sua versão nessas ações. A página da ação mostra também a pontuação pública.
+- **⏳ À espera:** a decisão é mais recente do que a última atualização; até lá vê a pública. Se desfizer a decisão, volta logo à pública.
+- **🌐 Pontuação pública:** é o que aparece sem sessão iniciada.
+- Os alertas do Telegram usam a sua versão.
+- No aparelho fica uma cópia para consultar sem rede. É apagada quando termina a sessão e não vai na cópia de segurança (é o motor que a volta a calcular).
 
 A lista completa fica em `data/extraordinarios_suspeitos.json`.
 
@@ -504,9 +511,9 @@ O repositório é **público**. Dados pessoais, chaves e tokens nunca são guard
 
 - No código só está a **chave publicável** do Supabase (`sb_publishable_…`), que foi feita para ser pública: sozinha não dá acesso a nenhuma tabela (o papel "anon" não tem permissões e todas as tabelas têm RLS).
 - A chave secreta do Supabase, a palavra-passe da base de dados e o "client secret" do GitHub **não** são usados pela app nem pelo pipeline.
-- O único segredo do pipeline ligado ao Supabase é `SUPABASE_CHAVE_MOTOR`. Só serve para chamar funções com acesso mínimo: ler as decisões sobre extraordinários (migração 0002) e, para os alertas (migração 0004), ler os tickers e quantidades da carteira, os favoritos e as escolhas de alertas, guardar alertas e marcá-los como enviados. Nunca dá acesso a preços de compra, valores investidos, notas ou operações.
+- O único segredo do pipeline ligado ao Supabase é `SUPABASE_CHAVE_MOTOR`. Só serve para chamar funções com acesso mínimo: ler as decisões sobre extraordinários (migração 0002), ler e guardar a sua versão das ações com decisões (migração 0006) e, para os alertas (migração 0004), ler os tickers e quantidades da carteira, os favoritos e as escolhas de alertas, guardar alertas e marcá-los como enviados. Nunca dá acesso a preços de compra, valores investidos, notas ou operações.
 - **Telegram:** o token do bot e o número da conversa estão só nos segredos do GitHub (`TELEGRAM_TOKEN`, `TELEGRAM_CHAT_ID`). O bot só envia mensagens (não lê nem responde). Os registos do GitHub Actions são públicos: o motor e o envio só escrevem lá **contagens**, nunca tickers, valores, o token ou o chat id. As mensagens têm valores em € (escolha do utilizador; desliga-se nas Definições).
 - **Envio dos alertas:** tarefa "Enviar alertas" (`.github/workflows/alertas.yml`), de hora a hora; só envia à hora escolhida e uma vez por dia. No separador Actions → "Enviar alertas" → **Run workflow** há os modos **teste** (mensagem de teste) e **agora** (envia já o que estiver por enviar).
 - **Atualizar agora:** o token do GitHub (`GITHUB_TOKEN_ATUALIZAR`) e o número de utilizador do dono (`DONO_ID`) estão só nos segredos das Edge Functions do Supabase. O token só tem acesso ao repositório `radar-dividendos` e só à permissão **Actions** (lançar, ver ou cancelar atualizações). Não lê segredos nem muda código. As funções recusam pedidos sem a sessão do dono ou vindos de outro endereço.
-- **Registo público:** o motor trata todas as ações pela mesma ordem, sem dar prioridade às da carteira, dos favoritos ou das decisões. Assim, nem o registo do GitHub Actions nem as horas dos dados mostram quais são. (Escondê-las com `•••` não chegava: comparando vários registos, descobriam-se por exclusão.)
+- **Registo público:** o motor trata todas as ações pela mesma ordem, sem dar prioridade às da carteira, dos favoritos ou das decisões. Assim, nem o registo do GitHub Actions nem as horas dos dados mostram quais são. (Escondê-las com `•••` não chegava: comparando vários registos, descobriam-se por exclusão.) Os dados públicos também não usam as decisões da conta.
 - O extrato da XTB nunca é enviado para o GitHub nem para o servidor: é lido no browser.

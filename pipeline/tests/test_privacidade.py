@@ -8,7 +8,7 @@ import pytest
 
 from radar import alertas as al
 from radar import decisoes as dec
-from radar import gerar, telegram
+from radar import gerar, pessoais, telegram
 from radar.fornecedores import Bloqueado
 from tests.test_gerar import LISBOA, Falso
 
@@ -60,8 +60,19 @@ def _ler(pasta):
 def _correr(base, monkeypatch, caplog, com_conta):
     ctx = {"carteira": {t: 5.0 for t in PESSOAIS[:2]}, "favoritos": PESSOAIS[2:], "escolhas": al.escolhas({}),
            "ultimo_envio": None}
-    # só rejeições: uma confirmação muda (por agora) a pontuação pública
-    conta = [{"ticker": t, "data": "2026-06-15", "decisao": "rejeitar", "valor_extra": 0.0} for t in PESSOAIS]
+    conta = [{"ticker": "T07.US", "data": "2026-06-15", "decisao": "rejeitar", "valor_extra": 0.0},
+             {"ticker": "T10.US", "data": "2026-07-15", "decisao": "confirmar", "valor_extra": 0.15},
+             {"ticker": "T11.US", "data": "2026-04-15", "decisao": "confirmar", "valor_extra": 0.15}]
+    guardados = {}
+
+    def rpc(nome, corpo, sessao=None):
+        if nome == "analises_motor":
+            return list(guardados.values())
+        assert nome == "registar_analises"
+        guardados.update({x["ticker"]: x for x in corpo["itens"]})
+        return len(corpo["itens"])
+    monkeypatch.setattr(pessoais, "_rpc", rpc)
+    monkeypatch.setattr(pessoais, "chave_motor", lambda: "x" * 64 if com_conta else "")
     monkeypatch.setattr(al, "ler_contexto", lambda: ctx if com_conta else None)
     monkeypatch.setattr(dec, "ler_da_conta", lambda: conta if com_conta else None)
     monkeypatch.setattr(al, "registar", lambda itens: len(itens))
@@ -74,7 +85,10 @@ def _correr(base, monkeypatch, caplog, com_conta):
         gerar.executar(saida, fornecedor=f, pasta_cache=cache, pasta_universo=uni,
                        agora=DIA + dt.timedelta(days=dia), pausa_bloqueio=0)
         ordens.append(f.ordem)
-    registo = [r.getMessage() for r in caplog.records if not r.getMessage().startswith("Alertas:")]
+    registo = [r.getMessage() for r in caplog.records if not r.getMessage().startswith(("Alertas:", "Versões pessoais guardadas"))]
+    if com_conta:
+        assert set(guardados) == {"T10.US", "T11.US"}  # as confirmações foram mesmo calculadas, à parte
+        assert all(g["resumo"]["dividendo"]["num_extraordinarios"] == 1 for g in guardados.values())
     return registo, _ler(saida), _ler(cache), ordens
 
 
@@ -112,14 +126,14 @@ def test_decisao_da_conta_com_erro_nao_aparece_no_registo(tmp_path, monkeypatch,
 
     def analisar(item, *a, **k):
         if a[6]:
-            raise ValueError("decisão estragada")
+            raise ValueError("decisão estragada T07.US")
         return original(item, *a, **k)
     monkeypatch.setattr(gerar, "analisar", analisar)
     caplog.set_level(logging.WARNING)
     meta = gerar.executar(tmp_path / "data", fornecedor=Falso(), pasta_cache=tmp_path / "cache",
                           pasta_universo=_universo(tmp_path / "u"), agora=DIA)
     assert meta["erros"] == [] and meta["total_radar"] == 12
-    assert "não foram aplicadas: 1" in caplog.text and "T07" not in caplog.text
+    assert "não foram aplicadas" in caplog.text and "T07" not in caplog.text
 
 
 @pytest.mark.parametrize("erro", [KeyError("T07.US"), ValueError("T07.US 37,04 ações")])

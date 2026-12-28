@@ -8,6 +8,7 @@ Uso (dentro da pasta `pipeline`):
 from __future__ import annotations
 
 import argparse
+import copy
 import datetime as dt
 import json
 import logging
@@ -25,7 +26,7 @@ import requests
 from . import alertas as al
 from . import decisoes as dec
 from . import universo as uni
-from . import qualidade, recorrencia, xtb
+from . import pessoais, qualidade, recorrencia, xtb
 from .agenda import Triagem
 from .analisar import analisar
 from .supabase_config import URL_APP
@@ -257,11 +258,13 @@ def executar(saida: Path, tickers: list[str] | None = None, limite: int | None =
 
     # decisões sobre extraordinários tomadas na app (conta Supabase), juntas às dos CSV
     conta = dec.ler_da_conta()
-    # as rejeições da conta NÃO mexem nos dados públicos: o aviso continua publicado e a app de
-    # quem decidiu esconde-o (sabe as suas decisões). Assim o site não mostra em que ações se decidiu.
-    rejeitados_publicos = rejeitados
-    extras_csv = extras
-    extras, rejeitados = dec.juntar(extras, rejeitados, conta)
+    # as decisões da conta NÃO mexem nos dados públicos, que só usam os CSV: assim o site não mostra
+    # em que ações se decidiu. O aviso continua publicado e a app de quem decidiu esconde-o; para as
+    # confirmações, calcula-se à parte a versão da conta (ver pessoais.py)
+    extras_conta, rejeitados_conta = dec.juntar(extras, rejeitados, conta)
+    decisoes = pessoais.decisoes_por_acao(conta)
+    com_versao = pessoais.com_versao_propria(conta, extras_conta, extras) & no_universo
+    privados: dict[str, dict] = {}
     # alertas: carteira (ticker + quantidade), favoritos e escolhas — só com a chave do motor
     ctx_alertas = al.ler_contexto()
 
@@ -286,7 +289,7 @@ def executar(saida: Path, tickers: list[str] | None = None, limite: int | None =
     n = 0
     while n < len(itens):
         item = itens[n]
-        if prazo and time.time() > prazo:
+        if prazo and time.time() >= prazo:
             interrompido = "tempo"
             log.warning("Tempo esgotado: faltam %s instrumentos, ficam para a próxima execução", len(itens) - n)
             break
@@ -317,17 +320,15 @@ def executar(saida: Path, tickers: list[str] | None = None, limite: int | None =
             perfil = _em_portugues(cache.perfil(item["ticker_yahoo"], agora), termos)
             fx = f.obter_cambio(perfil.get("moeda"))
             cx = _cotacao_xtb(f, cache, item, agora)
-            try:
-                r = analisar(item, precos, div, perfil, fx, hoje, p, extras.get(t), cx,
-                             rejeitados_publicos.get(t), confirmacoes.get(t))
-            except Exception:  # noqa: BLE001
-                if extras.get(t) == extras_csv.get(t):
-                    raise
-                # um erro causado por uma decisão da conta não pode aparecer (com o ticker) no
-                # registo nem no meta.json, que são públicos: calcula-se sem ela e só se conta
-                decisoes_falhadas += 1
-                r = analisar(item, precos, div, perfil, fx, hoje, p, extras_csv.get(t), cx,
-                             rejeitados_publicos.get(t), confirmacoes.get(t))
+            r = analisar(item, precos, div, perfil, fx, hoje, p, extras.get(t), cx,
+                         rejeitados.get(t), confirmacoes.get(t))
+            privado = None
+            if t in com_versao:
+                try:
+                    privado = analisar(item, precos, div, perfil, fx, hoje, p, extras_conta.get(t), cx,
+                                       rejeitados_conta.get(t), confirmacoes.get(t))
+                except Exception:  # noqa: BLE001 — nada no registo (público) que diga qual é a ação
+                    decisoes_falhadas += 1
             # a mesma empresa noutras bolsas/moedas da XTB (mesmo ISIN), com a versão em EUR primeiro
             if item.get("versoes_xtb"):
                 r["detalhe"]["versoes_xtb"] = item["versoes_xtb"]
@@ -379,9 +380,11 @@ def executar(saida: Path, tickers: list[str] | None = None, limite: int | None =
         r["resumo"]["desatualizado"] = False
         _escrever(saida / "acoes" / f"{t}.json", r["detalhe"])
         novos[t] = r["resumo"]
+        if privado:
+            privados[t] = privado
     triagem.guardar()
     if decisoes_falhadas:
-        log.warning("Decisões da conta que deram erro e não foram aplicadas: %s", decisoes_falhadas)
+        log.warning("Há decisões da conta que deram erro e não foram aplicadas")
 
     # preço desatualizado / já não negociada: compara com as outras ações da mesma bolsa
     # processadas nesta execução (num feriado ou numa falha geral do Yahoo, ninguém sai)
@@ -416,6 +419,7 @@ def executar(saida: Path, tickers: list[str] | None = None, limite: int | None =
     pp_ = p["pontuacao"]
     peso_rend = pp_["peso_rendimento"] / ((pp_["peso_rendimento"] + pp_["peso_consistencia"] + pp_["peso_preco"]) or 1)
     antes = {t: len(r.get("avisos", [])) for t, r in novos.items()}
+    pessoais.completar(privados, novos, copy.deepcopy(list(resultado.values())) if privados else [], peso_rend)
     n_rep = recorrencia.marcar_repetidos(list(resultado.values()), peso_rend)
     for t, r in novos.items():
         if len(r.get("avisos", [])) != antes[t]:
@@ -530,14 +534,20 @@ def executar(saida: Path, tickers: list[str] | None = None, limite: int | None =
     # tamanho real (sem compressão), para a app mostrar o progresso na primeira abertura
     meta["tamanho_radar"] = (saida / "radar.json").stat().st_size
     # alertas da carteira e dos favoritos (no registo só contagens: o repositório é público)
+    anteriores = pessoais.ler_anteriores()
     if ctx_alertas is not None:
         try:
-            itens_alerta = al.calcular({r["ticker"]: r for r in resumos}, antigo_radar, ctx_alertas, hoje,
-                                       p["pagamentos"]["tolerancia_igual"])
+            # os alertas usam a versão da conta, comparada com a versão da conta da noite anterior
+            novos_al, antigos_al, mudou = pessoais.para_alertas(
+                {r["ticker"]: r for r in resumos}, antigo_radar, privados, decisoes if conta is not None else None,
+                anteriores, com_versao)
+            itens_alerta = al.calcular(novos_al, antigos_al, ctx_alertas, hoje, p["pagamentos"]["tolerancia_igual"], mudou)
             novos_alertas = al.registar(itens_alerta)
             log.info("Alertas: %s calculados, %s novos", len(itens_alerta), novos_alertas if novos_alertas is not None else "?")
         except Exception as e:  # noqa: BLE001 — só o tipo: o texto do erro podia ter tickers
             log.error("Não foi possível calcular os alertas (%s)", type(e).__name__)
+    if conta is not None:  # sem ler as decisões, as versões guardadas ficam como estão
+        pessoais.guardar(privados, decisoes, com_versao & {r["ticker"] for r in resumos}, meta["gerado_em"])
     # estado de cada instrumento do universo (para o ecrã "Universo" da app)
     no_radar = {r["ticker"] for r in resumos}
     _escrever(saida / "universo.json", {"gerado_em": meta["gerado_em"], "instrumentos": {

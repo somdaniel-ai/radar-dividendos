@@ -4,6 +4,7 @@ import { AVISO_LEGAL, Carregando, Cartao, Erro, EtiquetaCategoria, NOMES_CATEGOR
 import { TextoSync } from '../componentes/Conta'
 import { gravar, ler } from '../lib/armazenamento'
 import type { AcaoCalculada } from '../lib/calculos'
+import { LinhaOrigem } from '../componentes/OrigemPontuacao'
 import { useApp } from '../lib/contexto'
 import { euros, numero, pct } from '../lib/formato'
 import type { Cenario } from '../lib/sincronizar'
@@ -525,6 +526,7 @@ export function Simular() {
           ))}
         </div>
       </div>
+      <LinhaOrigem />
       {ver === 'projecao' ? <Projecao /> : ver === 'meta' ? <MetaRendimento abrirNoSimulador={abrirNoSimulador} /> : (
         <>
           <div className="inline-flex rounded-xl bg-slate-100 p-1 text-sm dark:bg-slate-800" role="tablist" aria-label="Modo do simulador">
