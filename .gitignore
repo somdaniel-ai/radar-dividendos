@@ -22,6 +22,20 @@ secrets*
 *.xls
 EUR_*.xlsx
 
+# Extratos e listas em CSV ou PDF: só entram os ficheiros do motor, um a um
+# (um CSV novo em pipeline/universo/ tem de ser acrescentado aqui)
+*.[cC][sS][vV]
+*.[pP][dD][fF]
+!/pipeline/universo/confirmacoes.csv
+!/pipeline/universo/extraordinarios.csv
+!/pipeline/universo/extraordinarios_rejeitados.csv
+!/pipeline/universo/sufixos.csv
+!/pipeline/universo/universo_xtb.csv
+
+# Ficheiros descarregados da app: cópia de segurança (tem a carteira) e decisões
+radar-dividendos-copia-*
+decisoes_extraordinarios*
+
 # ============================================================
 #  Ficheiros gerados automaticamente (não interessam no Git)
 # ============================================================
