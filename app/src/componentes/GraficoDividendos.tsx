@@ -48,7 +48,7 @@ function DicaPagamento({ active, payload, m }: { active?: boolean; payload?: { p
     <div className="rounded-lg bg-white p-2 text-xs shadow-lg ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-700">
       <div className="font-semibold">{data(p.data)}</div>
       <div>Valor: <b>{moeda(p.total, m, 4)}</b></div>
-      {p.parteExtra > 0 && <div className="text-amber-600">dos quais extraordinário: {moeda(p.parteExtra, m, 4)}</div>}
+      {p.parteExtra > 0 && <div className="text-amber-700 dark:text-amber-400">dos quais extraordinário: {moeda(p.parteExtra, m, 4)}</div>}
       <div style={{ color: p.cor === AZUL ? undefined : p.cor }}>
         Variação face ao anterior: {p.variacao == null ? '—' : pctSinal(p.variacao)}
       </div>

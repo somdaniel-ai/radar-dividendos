@@ -339,7 +339,7 @@ export function VistaAcao({ dados }: { dados: AcaoDetalhe }) {
             <Linha rotulo="Próximo pagamento esperado" valor={`${data(a.pagamento.esperado)} (${dias(a.pagamento.dias_para_pagamento)})`}
               destaque={a.pagamento.atrasado ? 'text-red-700 dark:text-red-400' : ''} ajuda="Estimativa: último pagamento + intervalo normal" />
             <Linha rotulo="Próxima data ex-dividendo" valor={a.pagamento.proxima_ex_anunciada && a.pagamento.proxima_ex_anunciada >= hoje
-              ? <>{data(a.pagamento.proxima_ex_anunciada)} <span className="text-emerald-600">✓ confirmada</span></> : 'ainda não anunciada'} />
+              ? <>{data(a.pagamento.proxima_ex_anunciada)} <span className="text-emerald-700 dark:text-emerald-400">✓ confirmada</span></> : 'ainda não anunciada'} />
             {a.pagamento.data_pagamento && <Linha rotulo="Data de pagamento anunciada" valor={data(a.pagamento.data_pagamento)} />}
             <Linha rotulo="Dividendos nos últimos 12 meses" valor={`${moeda(a.dividendo.ttm, m, 3)}${a.dividendo.ttm_total > a.dividendo.ttm + 1e-9 ? ` (+ ${moeda(a.dividendo.ttm_total - a.dividendo.ttm, m, 3)} extra)` : ''}`} />
             <Linha rotulo="Método do dividendo anual" valor={a.dividendo.metodo === 'padrao' ? 'Intercalar e final (soma dos homólogos)'
@@ -415,7 +415,7 @@ export function VistaAcao({ dados }: { dados: AcaoDetalhe }) {
                     {h.preenche_falta && !h.confirmado && <span className="ml-1 text-xs text-slate-500" title="Estava marcado como extraordinário, mas cai na data de um pagamento em falta: conta como esse pagamento">↺ pagamento habitual</span>}
                   </td>
                   <td className="py-1 text-right">{moeda(h.valor, m, 4)}</td>
-                  <td className="py-1 text-right text-amber-600">{h.parte_extraordinaria > 0 ? moeda(h.parte_extraordinaria, m, 4) : ''}</td>
+                  <td className="py-1 text-right text-amber-700 dark:text-amber-400">{h.parte_extraordinaria > 0 ? moeda(h.parte_extraordinaria, m, 4) : ''}</td>
                 </tr>
               ))}
             </tbody>

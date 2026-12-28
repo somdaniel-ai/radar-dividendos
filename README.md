@@ -277,7 +277,7 @@ Abra o endereço que aparece (normalmente http://localhost:5173/radar-dividendos
 | `npm test` | Testes da app, incluindo o teste de paridade: confirma que as fórmulas da app dão os mesmos resultados que o pipeline, para 33 ações reais e 5 conjuntos de Definições |
 | `npm run build` | Constrói a versão final da app na pasta `app/dist` |
 | `npm run verificar` | Depois do `build`: abre a app num **browser a sério** (o Edge do PC, ou o Chrome no GitHub) e confirma que todas as páginas abrem sem erros, que a tabela do Radar cabe em ecrãs de 1366 e 1920 px sem scroll para o lado, que os títulos ficam presos e que a primeira abertura mostra a barra de progresso. Guarda capturas de ecrã em `app/verificacao/` (não vai para o Git). Para correr só algumas verificações: `VERIFICAR_SO=nome1,nome2`. |
-| `npm run acessibilidade` | Depois do `build`: verifica as regras de acessibilidade WCAG 2.2 A/AA (contraste, nomes dos campos, teclado, leitores de ecrã) em 12 páginas, no PC e no telemóvel, em modo claro e escuro. Também corre no GitHub antes de publicar. |
+| `npm run acessibilidade` | Depois do `build`: verifica as regras de acessibilidade WCAG 2.2 A/AA (contraste, nomes dos campos, teclado, leitores de ecrã) nas páginas principais e numa ação de cada caso (cada nível, data confirmada, extraordinário…), no PC e no telemóvel, em modo claro e escuro. Também corre no GitHub antes de publicar. |
 | `npm run rapidez` | Depois do `build`: mede os tempos da app num "telemóvel lento" simulado (processador 4× mais lento, rede 4G lenta). Serve para comparar antes e depois de uma mudança. |
 | `npm run icones` | Volta a gerar os ícones a partir de `public/icone.svg` |
 
