@@ -198,7 +198,6 @@ export interface AcaoDetalhe extends Acao {
     posicoes: { simbolo: string; nome: string; peso: number }[]
     setores: { setor: string; peso: number }[]
     ter: number | null
-    obtida_em: string
   }
 }
 

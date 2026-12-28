@@ -118,6 +118,7 @@ def test_composicao_dos_etf(tmp_path, monkeypatch):
     a = json.loads((saida / "acoes" / "AAA.US.json").read_text(encoding="utf-8"))["composicao"]
     assert a["disponivel"] and a["ter"] == 0.0007 and a["posicoes"][0]["nome"] == "Microsoft"
     assert [x["setor"] for x in a["setores"]] == ["Tecnologia", "Imobiliário"]  # em português
+    assert "obtida_em" not in a  # a data não se publica (mostrava a ordem em que os ETF foram tratados)
     b = json.loads((saida / "acoes" / "BBB.US.json").read_text(encoding="utf-8"))["composicao"]
     assert b["disponivel"] is False
     assert "composicao" not in json.loads((saida / "acoes" / "CCC.US.json").read_text(encoding="utf-8"))  # não é ETF

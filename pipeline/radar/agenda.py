@@ -72,7 +72,9 @@ class Triagem:
                     rever.append(i)
         radar.sort(key=lambda i: atualizado_em.get(i["ticker_xtb"], ""))
         novos.sort(key=lambda i: 0 if i.get("origem", "manual") == "manual" else 1)
-        rever.sort(key=lambda i: (self.dados[i["ticker_xtb"]].get("verificado_em", ""), i["ticker_xtb"]))
+        # por ordem alfabética: quem é verificado sai desta lista (só volta daqui a semanas), por
+        # isso ninguém fica esquecido, e a ordem não depende do que se fez em execuções antigas
+        rever.sort(key=lambda i: i["ticker_xtb"])
         return radar + novos + rever
 
     def contagem(self) -> dict[str, int]:
@@ -101,5 +103,5 @@ class Triagem:
 
     def guardar(self) -> None:
         self.ficheiro.parent.mkdir(parents=True, exist_ok=True)
-        self.ficheiro.write_text(json.dumps({"versao": 1, "instrumentos": self.dados}, ensure_ascii=False),
+        self.ficheiro.write_text(json.dumps({"versao": 1, "instrumentos": dict(sorted(self.dados.items()))}, ensure_ascii=False),
                                  encoding="utf-8")

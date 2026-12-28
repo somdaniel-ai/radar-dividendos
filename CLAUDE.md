@@ -63,7 +63,7 @@ Yahoo + PDF da XTB → pipeline/radar/gerar.py → data/*.json → app/public/da
 
 ## Privacidade (repositório, registos do Actions e site são públicos)
 
-- Nunca escrever em registos nem em `data/` os tickers da carteira, dos favoritos ou das decisões: só contagens. O motor esconde-os no registo (`OcultarNoRegisto`) e mistura-os com ações ao acaso (`frente_camuflada`).
+- Nunca escrever em registos nem em `data/` os tickers da carteira, dos favoritos ou das decisões: só contagens. O motor trata todas as ações pela mesma ordem: nunca dar prioridade às pessoais nem escondê-las uma a uma, porque se descobrem comparando execuções (`test_privacidade.py`).
 - O motor usa a chave publicável e a `SUPABASE_CHAVE_MOTOR`, que só chama funções SQL de acesso mínimo. Nunca usar a chave secreta (`service_role`).
 - `config.json` só tem valores públicos e é a única configuração do site, do repositório e do Supabase. Exceção: as constantes no topo das Edge Functions.
 - `privado/` (extratos, Excel) está fora do Git. `extrato-real.test.ts` só corre se existir e não pode imprimir valores.

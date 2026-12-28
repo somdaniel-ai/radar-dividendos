@@ -50,7 +50,7 @@ def test_ordem_da_agenda(tmp_path):
         ("N_MANUAL", "manual"), ("E", "xtb"))]
     ordem = [i["ticker_xtb"] for i in tr.ordem(itens, hoje, {"R1": "2026-11-23", "R2": "2026-11-20"})]
     # radar (mais antigo primeiro) → novos (manual primeiro) → a rever; S_NOVO ainda não é altura
-    assert ordem == ["R2", "R1", "N_MANUAL", "N_XTB", "S_VELHO", "E"]  # a rever: verificação mais antiga primeiro
+    assert ordem == ["R2", "R1", "N_MANUAL", "N_XTB", "E", "S_VELHO"]  # a rever: por ordem alfabética
     tr.guardar()
     assert Triagem(tmp_path).estado("R1") == "dividendos"
 

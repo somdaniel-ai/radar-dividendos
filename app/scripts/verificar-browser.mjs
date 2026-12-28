@@ -505,7 +505,7 @@ if (extrato) {
   // um ETF com página de detalhe (no PC, com os dados completos publicados, nem todos a têm)
   const etf = radar.acoes.find(a => a.categoria === 'ETF' && existsSync(`dist/data/acoes/${a.ticker}.json`))
   const comp = {
-    disponivel: true, ter: 0.0022, obtida_em: '2026-11-27T03:10:00+00:00',
+    disponivel: true, ter: 0.0022,
     posicoes: Array.from({ length: 10 }, (_, i) => ({ simbolo: `S${i}`, nome: i === 0 ? 'Uma empresa com um nome comprido de propósito, Inc. Ordinary Shares - Class A' : `Empresa ${i}`, peso: 0.08 - i * 0.005 })),
     setores: [{ setor: 'Tecnologia', peso: 0.35 }, { setor: 'Serviços Financeiros', peso: 0.18 }, { setor: 'Saúde', peso: 0.12 }],
   }
@@ -517,7 +517,7 @@ if (extrato) {
     ['etf-composicao-telemovel', 390, comp, async (p, erros) => {
       if (!(await p.locator('[data-composicao-etf]', { hasText: 'As 10 maiores posições' }).count())) erros.push('sem as 10 maiores posições')
     }],
-    ['etf-indisponivel', 390, { disponivel: false, posicoes: [], setores: [], ter: 0.0015, obtida_em: '2026-11-27T03:10:00+00:00' }, async (p, erros) => {
+    ['etf-indisponivel', 390, { disponivel: false, posicoes: [], setores: [], ter: 0.0015 }, async (p, erros) => {
       if (!(await p.locator('[data-composicao-indisponivel]').count())) erros.push('não disse "composição indisponível"')
       if (!(await p.locator('[data-ter]', { hasText: '0,15%' }).count())) erros.push('sem o TER quando não há composição')
     }],

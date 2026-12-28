@@ -1,7 +1,7 @@
 # Descarrega os dados, corre os testes, constrói a app e publica-a no GitHub Pages.
 # Corre:
 #   - todas as noites (02:15 UTC = 02:15 em Lisboa no inverno, 03:15 no verão);
-#   - quando há alterações na app ou no pipeline (atualização curta, só para publicar);
+#   - quando há alterações na app ou no pipeline (não conta como atualização noturna);
 #   - a pedido, no botão "Run workflow" (separador Actions do GitHub).
 name: Publicar app
 
@@ -14,7 +14,8 @@ on:
   workflow_dispatch:
     inputs:
       minutos:
-        description: "Tempo máximo a descarregar dados (minutos)"
+        # já não é usado (são sempre 180), mas o botão ⟳ da app ainda o envia: não apagar
+        description: "Sem efeito: o limite é sempre de 180 minutos"
         default: "180"
 
 permissions:
@@ -126,8 +127,10 @@ jobs:
           # "noturna" (agendada ou a pedido) conta para o aviso de 3 noites falhadas na app;
           # "curta" (depois de uma alteração ao código) não conta
           RADAR_EXECUCAO: ${{ github.event_name == 'push' && 'curta' || 'noturna' }}
-          # à noite e a pedido: até 3 h; depois de uma alteração ao código: só 20 min
-          RADAR_MINUTOS_DADOS: ${{ github.event_name == 'push' && '20' || inputs.minutos || '180' }}
+          # sempre até 3 h, para caberem todas as ações: com um limite curto, algumas da carteira
+          # podiam ficar por atualizar, e pô-las à frente revelava-as. Se os dados do dia já
+          # tiverem sido descarregados, demora só alguns minutos.
+          RADAR_MINUTOS_DADOS: "180"
           # tradução das descrições: modelo aberto OPUS-MT, aqui mesmo (sem contas nem chaves)
           RADAR_TRADUTOR: opus
           RADAR_TRADUCAO_MINUTOS: ${{ github.event_name == 'push' && '5' || '25' }}

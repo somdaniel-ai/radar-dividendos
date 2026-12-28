@@ -8,7 +8,6 @@ função `decisoes_motor`, que devolve apenas ticker, data, decisão e parte ext
 """
 from __future__ import annotations
 
-import json
 import logging
 import os
 
@@ -57,15 +56,3 @@ def juntar(extras: dict[str, dict[str, float]], rejeitados: dict[str, list[str]]
             if data not in rej.setdefault(t, []):
                 rej[t].append(data)
     return ext, rej
-
-
-def assinaturas(conta: list[dict] | None) -> dict[str, str]:
-    """{ticker: texto} para saber de uma noite para a outra que decisões mudaram."""
-    por: dict[str, list] = {}
-    for d in conta or []:
-        por.setdefault(d["ticker"], []).append([d["data"], d["decisao"], round(d["valor_extra"], 6)])
-    return {t: json.dumps(sorted(v)) for t, v in por.items()}
-
-
-def mudaram(antigas: dict[str, str], novas: dict[str, str]) -> set[str]:
-    return {t for t in set(antigas) | set(novas) if antigas.get(t) != novas.get(t)}

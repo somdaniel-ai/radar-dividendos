@@ -102,7 +102,7 @@ O que vai ter:
 
    Carregue em **Commit changes**.
 5. Só agora: separador **Actions** → carregue em **"I understand my workflows, go ahead and enable them"**. Depois **Publicar app** → **Run workflow** → **Run workflow**. É a primeira publicação (demora cerca de 30 minutos).
-6. Abra o seu site. Na primeira noite aparecem as primeiras ações. O universo completo (milhares de instrumentos) vai sendo verificado ao longo de **algumas noites**. Para acelerar: **Actions** → **Publicar app** → **Run workflow** (180 minutos de dados de cada vez).
+6. Abra o seu site. Na primeira noite aparecem as primeiras ações. O universo completo (milhares de instrumentos) vai sendo verificado ao longo de **algumas noites**. Para acelerar: **Actions** → **Publicar app** → **Run workflow** (até 180 minutos de dados de cada vez).
 
 Sem conta, a app funciona toda (Radar, Simulador, Carteira, favoritos, notas). Os dados ficam no aparelho: use a **cópia de segurança** das Definições.
 
@@ -197,7 +197,7 @@ No seu repositório, o botão **Sync fork** → **Update branch** traz as novida
 
 Com sessão iniciada, o botão **⟳** no topo abre um painel com a hora dos dados e dois botões:
 - **Atualizar preços:** em segundos, pede ao Yahoo os preços do momento das ações da **carteira e dos favoritos** (no máximo 60) e os câmbios. A app recalcula o yield, o preço justo, a pontuação e o valor da carteira. Os preços novos ficam **só nesse aparelho** e são substituídos pela atualização seguinte dos dados. Só acontece quando se carrega no botão.
-- **Lançar atualização completa:** pede ao GitHub uma atualização como a da noite, com 30 minutos de dados (a carteira e os favoritos vão primeiro). Demora cerca de 15 a 40 minutos (conforme o que já estiver na cache); o painel mostra o estado e, no fim, o botão "Recarregar a app". Não deixa lançar outra enquanto houver uma a correr.
+- **Lançar atualização completa:** pede ao GitHub uma atualização como a da noite, com todas as ações. Demora 10 a 20 minutos se os dados do dia já tiverem sido descarregados, ou cerca de hora e meia se não; o painel mostra o estado e, no fim, o botão "Recarregar a app". Não deixa lançar outra enquanto houver uma a correr.
 
 Funciona com duas **Edge Functions** do Supabase (código em `supabase/funcoes/`), instaladas pelo painel do Supabase (Edge Functions → Deploy a new function → Via Editor → colar o ficheiro → Deploy, com "Verify JWT with legacy secret" desligado, porque a verificação é feita no código):
 - `precos` só fala com o Yahoo. Não lê nem grava nada na base de dados.
@@ -291,7 +291,7 @@ A tarefa **"Publicar app"** do GitHub (`.github/workflows/publicar.yml`) faz tud
 
 Quando corre:
 - **todas as noites** às 02:15 UTC (02:15 em Lisboa no inverno, 03:15 no verão), com até 3 horas para os dados;
-- quando há alterações ao código (atualização curta, de 20 minutos, só para publicar);
+- quando há alterações ao código (não conta como atualização noturna; demora poucos minutos se os dados do dia já estiverem na cache);
 - à mão: no GitHub, separador **Actions** → **Publicar app** → **Run workflow** (pode indicar quantos minutos).
 
 Antes de publicar, a tarefa corre os testes e a verificação num browser (`npm run verificar`). Se alguma página não abrir, **não publica**, e a versão anterior continua no ar.
@@ -392,6 +392,7 @@ São milhares de instrumentos, por isso o motor faz uma **triagem** e guarda o r
   1. as ações do radar, primeiro as atualizadas há mais tempo;
   2. as novas, primeiro as da lista manual;
   3. as que já chegou a altura de rever.
+- **Sem prioridades pessoais:** a carteira, os favoritos e as decisões nunca mudam esta ordem (ver [Segurança](#segurança)).
 - **Limite de tempo** (`RADAR_MINUTOS_DADOS`, 180 minutos à noite): o que não couber fica para a noite seguinte. As ações do radar que não foram atualizadas continuam lá, marcadas como desatualizadas se tiverem mais de 2 dias.
 - **Proteção contra bloqueios do Yahoo:** se o Yahoo recusar pedidos ("Too Many Requests"), o motor faz uma pausa de 2 minutos. Ao 3.º bloqueio para por hoje, sem marcar nada como erro.
 - **Espaço:** os preços guardam-se comprimidos, com todos os dias dos últimos 12 anos. Dos anos anteriores ficam só os dias com os máximos e mínimos de cada mês, para os valores "de sempre" continuarem exatos. Os dividendos guardam-se todos.
@@ -415,7 +416,7 @@ O pipeline assinala automaticamente pagamentos que parecem extraordinários. Os 
 Funciona assim:
 1. Os pagamentos assinalados aparecem com ❓ e numa lista nas **Definições**, onde pode confirmar cada um (indicando a parte extra) ou rejeitá-lo.
 2. Enquanto não decidir, contam como normais.
-3. Com sessão iniciada, as decisões ficam na conta e o pipeline **lê-as sozinho todas as noites**. As ações com decisões novas são as primeiras a ser recalculadas.
+3. Com sessão iniciada, as decisões ficam na conta e o pipeline **lê-as sozinho todas as noites**. A mudança aparece na atualização seguinte.
 4. Sem sessão, ficam só no aparelho. O botão **Copiar decisões** gera as linhas para `extraordinarios.csv` (confirmados) e `extraordinarios_rejeitados.csv` (rejeitados), que também continuam a ser lidos. Se a mesma data estiver nos dois lados, ganha a decisão da conta.
 
 **Como o pipeline lê as decisões com o mínimo de acesso:** não usa a chave secreta do Supabase (que daria acesso a tudo, incluindo a carteira). Usa a chave publicável (pública) e uma **chave do motor**, guardada nos Secrets do GitHub como `SUPABASE_CHAVE_MOTOR`. Essa chave só serve para chamar a função `decisoes_motor`, que devolve apenas ticker, data, decisão e parte extra (ver `supabase/migracoes/0002_motor_decisoes.sql`). No Supabase fica só a "impressão digital" (SHA-256) da chave. Para trocar a chave: no SQL Editor, `select privado.nova_chave_motor();` e copiar o resultado para o segredo do GitHub (a antiga deixa de funcionar). Sem o segredo, o pipeline usa só os ficheiros CSV.
@@ -455,7 +456,7 @@ Cada ação recebe uma `categoria`, detetada pela descrição do Yahoo:
 | `ETF` | Fundo cotado |
 
 - Para forçar uma categoria, escreva `REIT`, `BDC`, `CEF` ou `ETF` na coluna `tipo` de `universo_xtb.csv`.
-- Os **ETF** mostram na sua página a **composição**: as 10 maiores posições com a percentagem de cada uma, a divisão por setor e o **custo anual (TER)**. Vêm do Yahoo (`funds_data`) e são renovados de 30 em 30 dias, com no máximo 200 pedidos novos por noite (a carteira e os favoritos primeiro). Muitos ETF europeus (UCITS) não têm composição no Yahoo: aparece "composição indisponível", mas o TER existe para quase todos.
+- Os **ETF** mostram na sua página a **composição**: as 10 maiores posições com a percentagem de cada uma, a divisão por setor e o **custo anual (TER)**. Vêm do Yahoo (`funds_data`) e são renovados de 30 em 30 dias, com no máximo 200 pedidos novos por noite. Muitos ETF europeus (UCITS) não têm composição no Yahoo: aparece "composição indisponível", mas o TER existe para quase todos.
 - Os **fundos fechados (CEF)** mostram um aviso: a distribuição pode incluir **devolução de capital**, ou seja, parte do que recebe pode ser o seu próprio dinheiro devolvido, e não rendimento.
 
 ### Como os cálculos funcionam (resumo)
@@ -506,5 +507,5 @@ O repositório é **público**. Dados pessoais, chaves e tokens nunca são guard
 - **Telegram:** o token do bot e o número da conversa estão só nos segredos do GitHub (`TELEGRAM_TOKEN`, `TELEGRAM_CHAT_ID`). O bot só envia mensagens (não lê nem responde). Os registos do GitHub Actions são públicos: o motor e o envio só escrevem lá **contagens**, nunca tickers, valores, o token ou o chat id. As mensagens têm valores em € (escolha do utilizador; desliga-se nas Definições).
 - **Envio dos alertas:** tarefa "Enviar alertas" (`.github/workflows/alertas.yml`), de hora a hora; só envia à hora escolhida e uma vez por dia. No separador Actions → "Enviar alertas" → **Run workflow** há os modos **teste** (mensagem de teste) e **agora** (envia já o que estiver por enviar).
 - **Atualizar agora:** o token do GitHub (`GITHUB_TOKEN_ATUALIZAR`) e o número de utilizador do dono (`DONO_ID`) estão só nos segredos das Edge Functions do Supabase. O token só tem acesso ao repositório `radar-dividendos` e só à permissão **Actions** (lançar, ver ou cancelar atualizações). Não lê segredos nem muda código. As funções recusam pedidos sem a sessão do dono ou vindos de outro endereço.
-- **Registo público:** as ações da carteira, dos favoritos e das decisões são processadas primeiro, por isso o motor troca os seus símbolos por `•••` em todas as linhas do registo do GitHub Actions, e o `meta.json` público só tem o **número** de ações atualizadas.
+- **Registo público:** o motor trata todas as ações pela mesma ordem, sem dar prioridade às da carteira, dos favoritos ou das decisões. Assim, nem o registo do GitHub Actions nem as horas dos dados mostram quais são. (Escondê-las com `•••` não chegava: comparando vários registos, descobriam-se por exclusão.)
 - O extrato da XTB nunca é enviado para o GitHub nem para o servidor: é lido no browser.

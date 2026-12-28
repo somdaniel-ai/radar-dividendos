@@ -125,7 +125,7 @@ export function Suspeitos() {
         {sessao ? (
           <p data-decisoes-conta>
             <b>Como as decisões entram nos cálculos:</b> ficam guardadas na sua conta e o motor de dados lê-as sozinho todas as noites.
-            As ações com decisões novas são as primeiras a ser recalculadas, por isso a mudança aparece na próxima atualização noturna.
+            A mudança aparece na próxima atualização.
           </p>
         ) : (
           <p data-decisoes-conta>

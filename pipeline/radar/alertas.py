@@ -262,8 +262,3 @@ def calcular(novos: dict[str, dict], antigos: dict[str, dict], ctx: dict, hoje: 
                 novo("vespera_ex", f"vespera|{t}|{ex}", f"data ex-dividendo {'amanhã' if (dex - hoje).days == 1 else 'no próximo dia útil'} ({data_curta(ex)})",
                      f"{o_que}{por_acao}{pg_txt}{recebe(v_ex)}")
     return out
-
-
-def interesse(ctx: dict | None) -> set[str]:
-    """Tickers da carteira e dos favoritos (para irem à frente na atualização noturna)."""
-    return set(ctx["carteira"]) | set(ctx["favoritos"]) if ctx else set()

@@ -1,5 +1,4 @@
 """Decisões sobre extraordinários lidas da conta (Supabase), sem internet."""
-import datetime as dt
 import json
 import logging
 
@@ -66,7 +65,7 @@ def test_juntar_a_conta_ganha():
     assert dec.juntar(extras, rej, None) == (extras, rej)
 
 
-def test_motor_usa_as_decisoes_e_da_prioridade_as_novas(tmp_path, monkeypatch, caplog):
+def test_motor_usa_as_decisoes_sem_as_mostrar(tmp_path, monkeypatch, caplog):
     uni = _universo(tmp_path / "universo")
     saida, cache = tmp_path / "data", tmp_path / "cache"
     conta = [{"ticker": "BBB.US", "data": "2026-06-01", "decisao": "confirmar", "valor_extra": 0.05}]
@@ -82,24 +81,9 @@ def test_motor_usa_as_decisoes_e_da_prioridade_as_novas(tmp_path, monkeypatch, c
     caplog.set_level(logging.INFO)
     gerar.executar(saida, fornecedor=Fornecedor(), pasta_cache=cache, pasta_universo=uni, agora=DIA)
     assert vistos["BBB.US"] == {"2026-06-01": 0.05}
-    # o registo (público no GitHub) nunca mostra as ações prioritárias pelo nome; com só 3 ações,
-    # todas vão para a frente (as pessoais misturadas com iscos) e ficam todas escondidas
-    assert "BBB.US" not in caplog.text and "AAA.US" not in caplog.text and "•••" in caplog.text
-
-    # sem tempo para nada: a decisão nova fica por aplicar (volta a ir à frente na próxima noite)
-    conta.append({"ticker": "AAA.US", "data": "2026-06-01", "decisao": "rejeitar", "valor_extra": 0})
-    meta = gerar.executar(saida, fornecedor=Fornecedor(), pasta_cache=cache, pasta_universo=uni,
-                          agora=DIA + dt.timedelta(days=1), minutos=0)
-    ass = json.loads((cache / "decisoes_assinaturas.json").read_text(encoding="utf-8"))
-    assert "BBB.US" in ass and "AAA.US" not in ass
-    # dados pessoais: o meta.json publicado só tem contagens, nunca as ações nem as decisões
-    publicado = (saida / "meta.json").read_text(encoding="utf-8")
-    assert "assinaturas" not in publicado and "BBB.US" not in publicado and "AAA.US" not in publicado
-    assert meta["decisoes_conta"] == {**meta["decisoes_conta"], "lidas": True, "total": 2}
-
-    # na noite seguinte o AAA.US vai à frente (misturado com iscos) e é processado
-    vistos.clear()
-    meta = gerar.executar(saida, fornecedor=Fornecedor(), pasta_cache=cache, pasta_universo=uni,
-                          agora=DIA + dt.timedelta(days=2))
-    assert "AAA.US" in vistos
-    assert "AAA.US" in json.loads((cache / "decisoes_assinaturas.json").read_text(encoding="utf-8"))
+    # o registo (público) mostra todas da mesma maneira; nada na cache nem no site diz onde se decidiu
+    assert all(f"{t}.US" in caplog.text for t in ("AAA", "BBB", "CCC")) and "•••" not in caplog.text
+    assert not (cache / "decisoes_assinaturas.json").exists()
+    meta = json.loads((saida / "meta.json").read_text(encoding="utf-8"))
+    assert meta["decisoes_conta"] == {"lidas": True, "total": 1}
+    assert "BBB.US" not in json.dumps(meta)

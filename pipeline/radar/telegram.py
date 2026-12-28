@@ -36,6 +36,9 @@ EMOJI = {
     "falha": "⚠️", "vespera_ex": "⏳", "nova_ex": "📅", "dividendo_corte": "📉", "atrasado": "⏰",
     "dividendo_aumento": "📈", "abaixo_justo": "💚", "yield_alto": "🔥", "teste": "✅",
 }
+# respostas de erro do Telegram que se podem escrever no registo público
+DESCRICOES = ("chat not found", "unauthorized", "bot was blocked by the user", "too many requests",
+              "message is too long", "can't parse entities", "not found")
 ORDEM = list(EMOJI)  # ordem dentro da mensagem (o mais urgente primeiro)
 
 
@@ -127,12 +130,14 @@ def enviar_telegram(token: str, chat_id: str, texto: str, abrir=urllib.request.u
             if not json.loads(r.read().decode()).get("ok"):
                 raise RuntimeError("Telegram: resposta sem ok")
     except urllib.error.HTTPError as e:
-        # a descrição do Telegram (ex.: "chat not found") não tem segredos; o endereço tem o token
+        # a descrição do Telegram pode citar um bocado da mensagem (com tickers): só se escrevem
+        # no registo, que é público, as descrições conhecidas; o endereço tem o token
         try:
             descricao = json.loads(e.read().decode()).get("description", "")
         except Exception:  # noqa: BLE001
             descricao = ""
-        raise RuntimeError(f"Telegram: HTTP {e.code} {descricao}".strip()) from None
+        conhecida = next((d for d in DESCRICOES if d in str(descricao).lower()), "")
+        raise RuntimeError(f"Telegram: HTTP {e.code} {conhecida}".strip()) from None
     except urllib.error.URLError as e:
         raise RuntimeError(f"Telegram: sem ligação ({type(e.reason).__name__})") from None
 
@@ -230,6 +235,9 @@ def main(argv=None) -> int:
             diario(forcar=a.agora)
     except RuntimeError as e:
         _escrever(f"Erro: {e}")
+        return 1
+    except Exception as e:  # noqa: BLE001 — só o tipo: o texto e o rasto do erro podiam ter dados pessoais
+        _escrever(f"Erro inesperado ({type(e).__name__})")
         return 1
     return 0
 

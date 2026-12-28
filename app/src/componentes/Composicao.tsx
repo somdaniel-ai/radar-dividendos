@@ -1,5 +1,5 @@
 import type { AcaoDetalhe } from '../tipos'
-import { data, pct } from '../lib/formato'
+import { pct } from '../lib/formato'
 import { BarrasPeso } from './Barras'
 import { Cartao } from './Comuns'
 
@@ -40,7 +40,7 @@ export function ComposicaoEtf({ c }: { c: AcaoDetalhe['composicao'] }) {
             {c.posicoes.length === 0 && <p className="text-xs text-slate-500">O Yahoo não tem as maiores posições deste ETF, só os setores.</p>}
           </>
         )}
-        {c && <p className="text-xs text-slate-500">Dados do Yahoo de {data(c.obtida_em.slice(0, 10))}, renovados uma vez por mês.</p>}
+        {c && <p className="text-xs text-slate-500">Dados do Yahoo, renovados uma vez por mês.</p>}
       </div>
     </Cartao>
   )

@@ -12,7 +12,6 @@ import datetime as dt
 import json
 import logging
 import os
-import random
 import re
 import sys
 import time
@@ -47,55 +46,6 @@ def _escrever(caminho: Path, dados) -> None:
     caminho.parent.mkdir(parents=True, exist_ok=True)
     caminho.write_text(json.dumps(dados, ensure_ascii=False, separators=(",", ":"), default=str),
                        encoding="utf-8")
-
-
-class OcultarNoRegisto(logging.Filter):
-    """Troca por "•••" os símbolos das ações da carteira/favoritos/decisões em TODAS as linhas do
-    registo. O registo do GitHub Actions é público e essas ações são processadas primeiro: sem
-    isto, as primeiras linhas mostrariam a lista pessoal."""
-
-    def __init__(self, termos: set[str]):
-        super().__init__()
-        termos = sorted({t for t in termos if t}, key=len, reverse=True)
-        self.padrao = (re.compile(r"(?<![A-Za-z0-9.])(" + "|".join(map(re.escape, termos)) + r")(?![A-Za-z0-9]|\.[A-Za-z0-9])")
-                       if termos else None)
-
-    def filter(self, record: logging.LogRecord) -> bool:
-        if self.padrao:
-            texto = record.getMessage()
-            novo = self.padrao.sub("•••", texto)
-            if novo != texto:
-                record.msg, record.args = novo, None
-        return True
-
-
-def n_iscos(n_pessoais: int, total: int) -> int:
-    """Quantas ações ao acaso vão misturadas com as pessoais (5 por cada uma, no mínimo 100)."""
-    return max(0, min(total - n_pessoais, max(100, 5 * n_pessoais)))
-
-
-def frente_camuflada(itens: list[dict], primeiro: set[str], rng: random.Random | None = None) -> list[dict]:
-    """Põe à frente as ações pessoais (carteira, favoritos, decisões novas) MISTURADAS com ações
-    ao acaso ("iscos"). Se a atualização parar a meio, os dados públicos mostram dados novos num
-    grupo onde não se distingue o que é pessoal do que não é."""
-    rng = rng or random.SystemRandom()
-    pessoais = [i for i in itens if i["ticker_xtb"] in primeiro]
-    outros = [i for i in itens if i["ticker_xtb"] not in primeiro]
-    iscos = rng.sample(outros, n_iscos(len(pessoais), len(itens)))
-    frente = pessoais + iscos
-    rng.shuffle(frente)
-    usados = {i["ticker_xtb"] for i in iscos}
-    return frente + [i for i in outros if i["ticker_xtb"] not in usados]
-
-
-def _ocultar_no_registo(itens: list[dict]) -> OcultarNoRegisto | None:
-    termos = {x for i in itens for x in (i.get("ticker_xtb"), i.get("ticker_yahoo"), i.get("ticker_yahoo_xtb"))}
-    if not termos:
-        return None
-    filtro = OcultarNoRegisto(termos)
-    for h in logging.getLogger().handlers:
-        h.addFilter(filtro)
-    return filtro
 
 
 # composições de ETF pedidas de novo por noite (a primeira vez fica repartida por algumas noites)
@@ -310,18 +260,10 @@ def executar(saida: Path, tickers: list[str] | None = None, limite: int | None =
     # as rejeições da conta NÃO mexem nos dados públicos: o aviso continua publicado e a app de
     # quem decidiu esconde-o (sabe as suas decisões). Assim o site não mostra em que ações se decidiu.
     rejeitados_publicos = rejeitados
+    extras_csv = extras
     extras, rejeitados = dec.juntar(extras, rejeitados, conta)
-    # assinaturas das decisões (para saber o que mudou de uma noite para a outra): ficam na
-    # cópia local do motor (cache), NUNCA no meta.json, que é publicado no site (dados pessoais)
-    ficheiro_ass = cache.pasta / "decisoes_assinaturas.json"
-    antigas = _ler_json(ficheiro_ass, None)
-    if antigas is None:  # versões antigas guardavam-nas no meta.json
-        antigas = antigo_meta.get("decisoes_conta", {}).get("assinaturas", {})
-    novas_ass = dec.assinaturas(conta) if conta is not None else antigas
-    decisoes_mudaram = dec.mudaram(antigas, novas_ass) & no_universo
     # alertas: carteira (ticker + quantidade), favoritos e escolhas — só com a chave do motor
     ctx_alertas = al.ler_contexto()
-    do_interesse = al.interesse(ctx_alertas) & no_universo
 
     if tickers:
         pedidos = {t.upper() for t in tickers}
@@ -332,23 +274,15 @@ def executar(saida: Path, tickers: list[str] | None = None, limite: int | None =
         itens = todos[:limite]
     else:
         itens = triagem.ordem(todos, hoje, {t: a.get("atualizado_em", "") for t, a in antigo_radar.items()})
-        # ações com decisões novas na app vão à frente (para a mudança aparecer já esta noite)
-        # e as da carteira e dos favoritos também (os alertas usam dados desta noite)
-        primeiro = decisoes_mudaram | do_interesse
-        if primeiro:
-            itens = frente_camuflada(itens, primeiro)
-    # dados pessoais: as ações da frente (as pessoais e os iscos) nunca aparecem pelo nome no
-    # registo (público) do GitHub, por isso nem se vê quantas são as pessoais
-    frente_registo = decisoes_mudaram | do_interesse
-    if not tickers and not limite and frente_registo:
-        frente_registo = {i["ticker_xtb"] for i in itens[:len(frente_registo) + n_iscos(len(frente_registo), len(itens))]}
-    filtro_registo = _ocultar_no_registo([i for i in todos if i["ticker_xtb"] in frente_registo])
+        # PRIVACIDADE: a ordem é igual para todas. Nunca pôr à frente (nem esconder no registo) as
+        # ações da carteira, dos favoritos ou das decisões: o registo e as horas dos dados são
+        # públicos, e comparando várias execuções descobria-se quais são.
     agendados = len(itens)
     prazo = None if (tickers or limite) else inicio + (minutos if minutos is not None else _minutos_dados()) * 60
 
     novos, sem_dividendos, erros, processados = {}, [], [], set()
     bloqueios, interrompido = 0, None
-    composicoes_pedidas = 0
+    composicoes_pedidas = decisoes_falhadas = 0
     n = 0
     while n < len(itens):
         item = itens[n]
@@ -382,18 +316,28 @@ def executar(saida: Path, tickers: list[str] | None = None, limite: int | None =
                 item["ticker_yahoo"], precos, div = _descobrir(f, cache, item, hoje, pasta_universo)
             perfil = _em_portugues(cache.perfil(item["ticker_yahoo"], agora), termos)
             fx = f.obter_cambio(perfil.get("moeda"))
-            r = analisar(item, precos, div, perfil, fx, hoje, p, extras.get(t),
-                         _cotacao_xtb(f, cache, item, agora), rejeitados_publicos.get(t), confirmacoes.get(t))
+            cx = _cotacao_xtb(f, cache, item, agora)
+            try:
+                r = analisar(item, precos, div, perfil, fx, hoje, p, extras.get(t), cx,
+                             rejeitados_publicos.get(t), confirmacoes.get(t))
+            except Exception:  # noqa: BLE001
+                if extras.get(t) == extras_csv.get(t):
+                    raise
+                # um erro causado por uma decisão da conta não pode aparecer (com o ticker) no
+                # registo nem no meta.json, que são públicos: calcula-se sem ela e só se conta
+                decisoes_falhadas += 1
+                r = analisar(item, precos, div, perfil, fx, hoje, p, extras_csv.get(t), cx,
+                             rejeitados_publicos.get(t), confirmacoes.get(t))
             # a mesma empresa noutras bolsas/moedas da XTB (mesmo ISIN), com a versão em EUR primeiro
             if item.get("versoes_xtb"):
                 r["detalhe"]["versoes_xtb"] = item["versoes_xtb"]
             # ETF: 10 maiores posições, setores e TER (renovados de 30 em 30 dias; no máximo
-            # LIMITE_COMPOSICOES pedidos novos por noite, pela ordem habitual: carteira/favoritos primeiro)
+            # LIMITE_COMPOSICOES pedidos novos por noite). A data de cada uma não se publica.
             if r["resumo"]["categoria"] == "ETF":
                 comp, pedida = cache.composicao(item["ticker_yahoo"], agora, pedir=composicoes_pedidas < LIMITE_COMPOSICOES)
                 composicoes_pedidas += pedida
                 if comp is not None:
-                    r["detalhe"]["composicao"] = {**comp, "setores": [{**x, "setor": termos.setor(x["setor"]) or x["setor"]}
+                    r["detalhe"]["composicao"] = {**{k: v for k, v in comp.items() if k != "obtida_em"}, "setores": [{**x, "setor": termos.setor(x["setor"]) or x["setor"]}
                                                                      for x in comp.get("setores", [])]}
             # nesta fase só se usam traduções já guardadas; as novas são pedidas no fim,
             # pela ordem da pontuação (as ações do topo do radar primeiro)
@@ -436,6 +380,8 @@ def executar(saida: Path, tickers: list[str] | None = None, limite: int | None =
         _escrever(saida / "acoes" / f"{t}.json", r["detalhe"])
         novos[t] = r["resumo"]
     triagem.guardar()
+    if decisoes_falhadas:
+        log.warning("Decisões da conta que deram erro e não foram aplicadas: %s", decisoes_falhadas)
 
     # preço desatualizado / já não negociada: compara com as outras ações da mesma bolsa
     # processadas nesta execução (num feriado ou numa falha geral do Yahoo, ninguém sai)
@@ -546,7 +492,7 @@ def executar(saida: Path, tickers: list[str] | None = None, limite: int | None =
         "data_referencia": hoje.isoformat(),
         "fornecedor": f.nome,
         "tipo_atualizacao": "completa" if completa else "parcial",
-        # só a contagem: numa execução curta, a lista seria quase só a carteira/favoritos
+        # só a contagem
         "atualizados_nesta_execucao": len(novos),
         "ultima_atualizacao_completa": (agora.isoformat(timespec="seconds") if completa
                                         else antigo_meta.get("ultima_atualizacao_completa")),
@@ -559,7 +505,7 @@ def executar(saida: Path, tickers: list[str] | None = None, limite: int | None =
                     "por_processar": agendados - len(processados), "interrompido": interrompido,
                     "sem_dividendos_nesta_execucao": len(sem_dividendos),
                     "estados": triagem.contagem()},
-        # por ordem alfabética (a ordem de processamento revelaria as ações prioritárias)
+        # por ordem alfabética
         "erros": sorted(erros[-500:], key=lambda e: e["ticker"]),
         # decisões da conta: só contagens (o meta.json é público)
         "decisoes_conta": {"lidas": conta is not None, "total": len(conta or [])},
@@ -585,10 +531,13 @@ def executar(saida: Path, tickers: list[str] | None = None, limite: int | None =
     meta["tamanho_radar"] = (saida / "radar.json").stat().st_size
     # alertas da carteira e dos favoritos (no registo só contagens: o repositório é público)
     if ctx_alertas is not None:
-        itens_alerta = al.calcular({r["ticker"]: r for r in resumos}, antigo_radar, ctx_alertas, hoje,
-                                   p["pagamentos"]["tolerancia_igual"])
-        novos_alertas = al.registar(itens_alerta)
-        log.info("Alertas: %s calculados, %s novos", len(itens_alerta), novos_alertas if novos_alertas is not None else "?")
+        try:
+            itens_alerta = al.calcular({r["ticker"]: r for r in resumos}, antigo_radar, ctx_alertas, hoje,
+                                       p["pagamentos"]["tolerancia_igual"])
+            novos_alertas = al.registar(itens_alerta)
+            log.info("Alertas: %s calculados, %s novos", len(itens_alerta), novos_alertas if novos_alertas is not None else "?")
+        except Exception as e:  # noqa: BLE001 — só o tipo: o texto do erro podia ter tickers
+            log.error("Não foi possível calcular os alertas (%s)", type(e).__name__)
     # estado de cada instrumento do universo (para o ecrã "Universo" da app)
     no_radar = {r["ticker"] for r in resumos}
     _escrever(saida / "universo.json", {"gerado_em": meta["gerado_em"], "instrumentos": {
@@ -597,14 +546,7 @@ def executar(saida: Path, tickers: list[str] | None = None, limite: int | None =
         for i in todos}})
     _escrever(saida / "cambios.json", {"gerado_em": meta["gerado_em"], "base": "EUR",
                                        "eur_por_unidade": cambios})
-    # o que já foi aplicado; o que ficou por processar fica com a assinatura antiga, para
-    # voltar a ir à frente na próxima vez
-    _escrever(ficheiro_ass, {t: v for t, v in {**novas_ass, **{t: antigas.get(t) for t in decisoes_mudaram
-                             if t not in processados}}.items() if v is not None})
     _escrever(saida / "meta.json", meta)
-    if filtro_registo:
-        for h in logging.getLogger().handlers:
-            h.removeFilter(filtro_registo)
     _escrever(saida / "definicoes_padrao.json", p)
     return meta
 

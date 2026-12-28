@@ -55,7 +55,7 @@ export function BotaoAtualizar() {
     }
   }
   const lancar = async () => {
-    if (!confirm('Lançar uma atualização completa dos dados? Demora cerca de 40 minutos e no fim a app é publicada outra vez.')) return
+    if (!confirm('Lançar uma atualização completa dos dados? Demora entre 10 minutos e hora e meia, e no fim a app é publicada outra vez.')) return
     setALancar(true)
     try {
       const r = await lancarAtualizacao()
@@ -106,7 +106,7 @@ export function BotaoAtualizar() {
 
           <section className="mt-4 border-t border-slate-200 pt-3 dark:border-slate-700">
             <h3 className="font-medium">🔄 Atualização completa</h3>
-            <p className="mt-0.5 text-xs text-slate-500">Como a da noite, mas com 30 minutos de dados (a carteira e os favoritos vão primeiro). Demora cerca de 40 minutos.</p>
+            <p className="mt-0.5 text-xs text-slate-500">Igual à da noite, com todas as ações. Demora 10 a 20 minutos se os dados de hoje já tiverem sido descarregados; senão, cerca de hora e meia.</p>
             <div className="mt-2 text-xs" data-estado-atualizacao>
               {!estado && !erroEstado && <p className="text-slate-500">A ver o estado…</p>}
               {u && aCorrer && <p>⏳ A correr há {minutosDesde(u.iniciada_em)} min (desde as {horaLisboa(u.iniciada_em)}).</p>}
