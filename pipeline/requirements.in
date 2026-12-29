@@ -1,0 +1,13 @@
+# Bibliotecas do motor: ESTA é a lista que se edita à mão.
+# As versões exatas, com a "impressão digital" de cada ficheiro, estão em requirements.txt, que é
+# gerado a partir daqui: nunca o edite. Para atualizar uma biblioteca (ex.: a yfinance), ver no
+# README "Atualizar a yfinance": .venv\Scripts\python ferramentas\atualizar_bibliotecas.py yfinance
+yfinance>=1.8
+pandas>=3.0
+requests>=2.32
+openpyxl>=3.1
+pytest>=9.0
+pypdf>=6.0
+# tradução local (modelo OPUS-MT já convertido; ver ferramentas/preparar_modelo.py)
+ctranslate2==4.9.1
+sentencepiece==0.2.3

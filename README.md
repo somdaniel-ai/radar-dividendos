@@ -354,8 +354,50 @@ Abra um terminal no VS Code (**Terminal → Novo Terminal**) e escreva:
 ```
 cd pipeline
 python -m venv .venv
-.venv\Scripts\python -m pip install -r requirements.txt
+.venv\Scripts\python -m pip install --require-hashes -r requirements.txt
 ```
+
+### Atualizar a yfinance (se o Yahoo mudar)
+
+A **yfinance** é a biblioteca que vai buscar os dados ao Yahoo. Por segurança, o motor usa sempre as mesmas versões das bibliotecas, que não mudam sozinhas. Se o Yahoo mudar alguma coisa, a yfinance costuma ter uma versão nova poucos dias depois, e é preciso instalá-la à mão.
+
+**Quando fazer isto:** os alertas dizem que a atualização noturna falhou, ou a app mostra o aviso vermelho, e em **Actions** → **Publicar app** → a última execução → **Descarregar dados e calcular** há erros em quase todas as ações. Se for só uma ou outra ação, ou uma só noite, não é disto: espere pela noite seguinte.
+
+**O mais fácil:** abra o projeto no Claude Code e peça "Atualiza a yfinance e diz-me o resultado antes de publicar".
+
+**À mão, passo a passo** (uns 5 minutos):
+
+1. Abra a pasta do projeto no VS Code (ou no Antigravity) e depois **Terminal → Novo Terminal**.
+2. Escreva estas linhas, uma de cada vez, com Enter no fim de cada uma:
+
+   ```
+   git pull
+   cd pipeline
+   .venv\Scripts\python ferramentas\atualizar_bibliotecas.py yfinance
+   ```
+
+3. Espere pelo fim. O programa procura a versão nova, instala-a neste PC, corre os testes e pede dados verdadeiros ao Yahoo. No fim aparece uma destas mensagens:
+   - **"Correu tudo bem"**: siga para o passo 4.
+   - **"Já tem as versões mais recentes"**: ainda não há correção. Tente outra vez daqui a um ou dois dias. O site continua a mostrar os últimos dados bons.
+   - **"Ficou tudo como estava"**: a versão nova não passou nos testes e nada mudou. Tente mais tarde ou peça ajuda, copiando o texto do terminal.
+4. Só na primeira vez neste PC, diga ao Git com que nome publica. Use o email anónimo do GitHub, porque o histórico é público: está em GitHub → **Settings** → **Emails** e acaba em `@users.noreply.github.com`.
+
+   ```
+   git config user.name "o seu nome no GitHub"
+   git config user.email "o email anónimo do GitHub"
+   ```
+
+5. Publique, também uma linha de cada vez:
+
+   ```
+   git add requirements.txt
+   git commit -m "Atualizar a yfinance"
+   git push
+   ```
+
+6. No GitHub, veja em **Actions** se a tarefa **Publicar app** acaba com ✓ (pode levar até 3 horas, se houver muitos dados por descarregar).
+
+**Para desfazer** depois de publicar: na pasta `pipeline`, escreva `git revert --no-edit HEAD`, depois `git push`, e por fim `.venv\Scripts\python -m pip install --require-hashes -r requirements.txt`. Faça-o logo a seguir, antes de publicar outras alterações, porque o primeiro comando anula a última.
 
 ### Utilização
 
@@ -438,7 +480,7 @@ A lista completa fica em `data/extraordinarios_suspeitos.json`.
 - **Descrições das empresas:** são traduzidas uma vez por empresa e guardadas em cache (`pipeline/cache/traducoes.json`). Só voltam a ser traduzidas se o texto original mudar. Se a tradução falhar, a app mostra o original com a nota "tradução indisponível" e a tradução é tentada de novo na atualização seguinte.
   - **Serviço (ligado):** modelo de código aberto **OPUS-MT** (`Helsinki-NLP/opus-mt-tc-big-en-pt`, da Universidade de Helsínquia, licença CC-BY-4.0). Corre no próprio GitHub Actions: **sem contas, chaves, cartões nem limites**. Usa a variante europeia do modelo (marca `>>por<<`; a do Brasil seria `>>pob<<`).
   - **Português de Portugal:** depois da tradução aplica-se uma tabela de correções (`pipeline/radar/ptpt.py`), por exemplo: registro → registo, usuário → utilizador, treinamento → formação, controle → controlo, "com suas filiais" → "com as suas filiais", "está fornecendo" → "está a fornecer". Para acrescentar uma correção basta juntar uma linha à tabela.
-  - **O modelo:** é convertido uma vez para um formato rápido (CTranslate2, `int8`, ~230 MB) por `pipeline/ferramentas/preparar_modelo.py` e fica guardado na cache do GitHub. Nunca vai para o repositório (`pipeline/modelos/` está no `.gitignore`).
+  - **O modelo:** é convertido uma vez para um formato rápido (CTranslate2, `int8`, ~230 MB) por `pipeline/ferramentas/preparar_modelo.py` e fica guardado na cache do GitHub. A versão do modelo é sempre a mesma (`VERSAO_HF`). Nunca vai para o repositório (`pipeline/modelos/` está no `.gitignore`).
   - **Tempo:** cerca de 12 segundos por descrição. Por isso traduz no máximo 25 minutos por noite (`RADAR_TRADUCAO_MINUTOS`), primeiro as ações com melhor pontuação. O resto fica para as noites seguintes; depois disso só há descrições novas ou alteradas.
   - **Alternativa desligada:** o Microsoft Azure Translator continua no código (`RADAR_TRADUTOR=azure`, com os segredos `AZURE_TRANSLATOR_KEY` e `AZURE_TRANSLATOR_REGION`), com limites de segurança de 1,5 milhões de caracteres por mês e 300 mil por execução. Para o ligar, ver os comentários em `publicar.yml`.
   - **Na app:** o texto traduzido está marcado como português (`lang="pt-PT"`) e o original como inglês (`lang="en"`). Assim, o Safari e o Edge podem oferecer a sua própria tradução do original como alternativa.
@@ -516,4 +558,5 @@ O repositório é **público**. Dados pessoais, chaves e tokens nunca são guard
 - **Envio dos alertas:** tarefa "Enviar alertas" (`.github/workflows/alertas.yml`), de hora a hora; só envia à hora escolhida e uma vez por dia. No separador Actions → "Enviar alertas" → **Run workflow** há os modos **teste** (mensagem de teste) e **agora** (envia já o que estiver por enviar).
 - **Atualizar agora:** o token do GitHub (`GITHUB_TOKEN_ATUALIZAR`) e o número de utilizador do dono (`DONO_ID`) estão só nos segredos das Edge Functions do Supabase. O token só tem acesso ao repositório `radar-dividendos` e só à permissão **Actions** (lançar, ver ou cancelar atualizações). Não lê segredos nem muda código. As funções recusam pedidos sem a sessão do dono ou vindos de outro endereço.
 - **Registo público:** o motor trata todas as ações pela mesma ordem, sem dar prioridade às da carteira, dos favoritos ou das decisões. Assim, nem o registo do GitHub Actions nem as horas dos dados mostram quais são. (Escondê-las com `•••` não chegava: comparando vários registos, descobriam-se por exclusão.) Os dados públicos também não usam as decisões da conta.
+- **Programas de terceiros:** as bibliotecas do motor e da app, as ferramentas das tarefas do GitHub e o modelo de tradução têm versões exatas, que não mudam sozinhas. As bibliotecas do motor só são instaladas se a impressão digital de cada ficheiro bater certo ([como atualizar](#atualizar-a-yfinance-se-o-yahoo-mudar)).
 - O extrato da XTB nunca é enviado para o GitHub nem para o servidor: é lido no browser.

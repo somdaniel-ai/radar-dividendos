@@ -11,7 +11,7 @@ Tudo é em **português de Portugal**: código (nomes de variáveis e funções)
 Motor de dados (PowerShell, dentro de `pipeline`; Python 3.12):
 
 ```powershell
-python -m venv .venv; .venv\Scripts\python -m pip install -r requirements.txt   # só uma vez
+python -m venv .venv; .venv\Scripts\python -m pip install --require-hashes -r requirements.txt   # só uma vez
 .venv\Scripts\python -m pytest                                    # todos os testes (sem rede)
 .venv\Scripts\python -m pytest tests/test_padrao.py -k intercalar # um ficheiro / um teste
 .venv\Scripts\python -m radar.gerar --tickers KO.US,NOS.PT        # só estas; o resto do radar mantém-se
@@ -58,6 +58,7 @@ Yahoo + PDF da XTB → pipeline/radar/gerar.py → data/*.json → app/public/da
 - **Fórmulas:** `app/src/lib/calculos.ts` é uma cópia fiel de `pipeline/radar/calculos/*.py`. Mudar uma obriga a mudar a outra e a renovar `amostra.json` com `gerar_amostra_app.py` (precisa dos dados do motor). O teste de paridade é `calculos.test.ts`.
 - **Regras que mudam os números de muitas ações:** aumentar `VERSAO_REGRAS` em `parametros.py`. Na noite em que muda, não se enviam os alertas que dependam só disso.
 - **Parâmetros ⚙️:** os valores por defeito vivem só em `parametros.py` (exportados para `definicoes_padrao.json`). Um parâmetro novo leva também o tipo em `app/src/tipos.ts` e, se for editável, o campo em `Definicoes.tsx`.
+- **Versões fixas:** `pipeline/requirements*.txt` são gerados a partir dos `.in` com `ferramentas/atualizar_bibliotecas.py` (nunca à mão). Nos workflows, cada ação fica presa ao SHA do commit, com a versão em comentário (`test_versoes.py`).
 - **Regra do preço:** existe em `qualidade.py` e na Edge Function `precos`.
 - **Tipos de alerta:** `alertas.py`, `app/src/lib/alertas.ts` e a restrição `alertas_tipo_check` no SQL.
 - **Supabase:** migrações e Edge Functions são instaladas **à mão** pelo dono, no painel. Um push não as publica: avisar sempre que mudem. As migrações são numeradas e podem ser corridas mais do que uma vez.

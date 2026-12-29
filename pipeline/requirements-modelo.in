@@ -1,0 +1,9 @@
+# Só para preparar (converter) o modelo de tradução uma vez: não é preciso no dia a dia.
+# As versões exatas estão em requirements-modelo.txt, gerado a partir daqui (ver requirements.in):
+#   python ferramentas/atualizar_bibliotecas.py --modelo
+--extra-index-url https://download.pytorch.org/whl/cpu
+# "+cpu" = versão só para processador, muito mais pequena
+torch==2.16.0+cpu
+transformers==5.24.1
+sentencepiece==0.2.3
+ctranslate2==4.9.1

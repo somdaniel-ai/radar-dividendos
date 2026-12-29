@@ -74,6 +74,6 @@ def test_a_cache_e_limpa_antes_de_ser_guardada():
     publicar = (WORKFLOWS / "publicar.yml").read_text(encoding="utf-8")
     # limpa-se logo depois de recuperar e antes de guardar; sem limpeza não se guarda
     i, j = (m.start() for m in re.finditer("ferramentas.limpar_cache", publicar))
-    assert publicar.index("cache/restore@v4") < i < publicar.index("python -m radar.gerar")
+    assert publicar.index("cache/restore@") < i < publicar.index("python -m radar.gerar")
     assert publicar.index("python -m radar.gerar") < j < publicar.index("steps.limpeza.outcome == 'success'")
     assert "key: dados-" not in publicar
