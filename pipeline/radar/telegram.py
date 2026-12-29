@@ -34,7 +34,8 @@ LIMITE_MENSAGEM = 3800  # o Telegram aceita até 4096 caracteres por mensagem
 
 EMOJI = {
     "falha": "⚠️", "vespera_ex": "⏳", "nova_ex": "📅", "dividendo_corte": "📉", "atrasado": "⏰",
-    "dividendo_aumento": "📈", "abaixo_justo": "💚", "yield_alto": "🔥", "teste": "✅",
+    "dividendo_aumento": "📈", "abaixo_justo": "💚", "yield_alto": "🔥",
+    "preco_duvidoso": "❔", "preco_desatualizado": "🕰️", "teste": "✅",
 }
 # respostas de erro do Telegram que se podem escrever no registo público
 DESCRICOES = ("chat not found", "unauthorized", "bot was blocked by the user", "too many requests",

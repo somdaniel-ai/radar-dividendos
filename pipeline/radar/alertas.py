@@ -26,7 +26,9 @@ from .supabase_config import SUPABASE_CHAVE_PUBLICA, SUPABASE_URL
 
 log = logging.getLogger(__name__)
 
-TIPOS = ("abaixo_justo", "dividendo", "atrasado", "yield_alto", "nova_ex", "vespera_ex")
+TIPOS = ("abaixo_justo", "dividendo", "atrasado", "yield_alto", "nova_ex", "vespera_ex", "preco_duvidoso", "preco_desatualizado")
+# estado do preço (qualidade.py) → tipo de alerta
+TIPO_PRECO = {"duvidoso": "preco_duvidoso", "desatualizado": "preco_desatualizado", "nao_negociada": "preco_desatualizado"}
 
 
 # ——— Supabase ———
@@ -134,13 +136,43 @@ def _semana(hoje: dt.date) -> str:
     return f"{a}-S{s:02d}"
 
 
+def _tipo_preco(a: dict | None) -> str | None:
+    return TIPO_PRECO.get(((a or {}).get("preco_qualidade") or {}).get("estado"))
+
+
+def _resumo_inicial(novos: dict[str, dict], interesse: list[str], carteira: dict, e: dict) -> list[dict]:
+    """Na primeira noite dos alertas de preço: UM só alerta com todas as ações que já estão assim."""
+    por = {"preco_duvidoso": [], "preco_desatualizado": []}
+    for t in interesse:
+        tipo = _tipo_preco(novos.get(t))
+        if tipo and _ativo(e, tipo, t in carteira):
+            por[tipo].append(t)
+    n = sum(map(len, por.values()))
+    if not n:
+        return []
+
+    def lista(ts: list[str]) -> str:
+        return ", ".join(ts[:40]) + (f" e mais {len(ts) - 40}" if len(ts) > 40 else "")
+    partes = []
+    if por["preco_duvidoso"]:
+        partes.append(f"Preço duvidoso (muito longe do último fecho): {lista(por['preco_duvidoso'])}.")
+    if por["preco_desatualizado"]:
+        partes.append(f"Preço desatualizado (sem fechos novos): {lista(por['preco_desatualizado'])}.")
+    partes.append("Já estavam assim quando estes alertas começaram. A partir de agora só recebes um aviso quando isto acontecer a outra ação.")
+    return [{"chave": "preco|inicio", "tipo": "preco_desatualizado" if por["preco_desatualizado"] else "preco_duvidoso",
+             "ticker": None, "titulo": f"Preços a confirmar em {n} {'ação tua' if n == 1 else 'ações tuas'}", "texto": " ".join(partes)}]
+
+
 def calcular(novos: dict[str, dict], antigos: dict[str, dict], ctx: dict, hoje: dt.date,
-             tolerancia_igual: float = 0.01, base_mudou: set[str] | None = None) -> list[dict]:
+             tolerancia_igual: float = 0.01, base_mudou: set[str] | None = None,
+             primeira_vez_precos: bool = False) -> list[dict]:
     """Alertas [{chave, tipo, ticker, titulo, texto}] para as ações da carteira e dos favoritos.
 
     `novos`/`antigos` = resumos do radar desta noite e da anterior, por ticker.
     `base_mudou` = ações em que uma decisão da conta mudou os números (ver pessoais.py): tratam-se
     como numa mudança de regras, para não dar aumentos, cortes ou preços justos falsos.
+    `primeira_vez_precos` = a noite em que os alertas de preço começam: as ações que já estão com o
+    preço duvidoso ou desatualizado vêm juntas num só alerta, em vez de um por ação.
     """
     e = ctx["escolhas"]
     eur = bool(e.get("valores_em_euros", True))
@@ -148,7 +180,7 @@ def calcular(novos: dict[str, dict], antigos: dict[str, dict], ctx: dict, hoje: 
     carteira = ctx["carteira"]
     interesse = list(dict.fromkeys([*carteira, *ctx["favoritos"]]))
     semana = _semana(hoje)
-    out: list[dict] = []
+    out: list[dict] = _resumo_inicial(novos, interesse, carteira, e) if primeira_vez_precos else []
 
     for t in interesse:
         a = novos.get(t)
@@ -237,6 +269,18 @@ def calcular(novos: dict[str, dict], antigos: dict[str, dict], ctx: dict, hoje: 
                 aviso = (" ⚠️ Atenção: " + "; ".join(x.get("texto", "") for x in arm)) if arm else ""
                 novo("yield_alto", f"yield|{t}|{semana}", f"yield líquido acima de {pct(lim, 0)} ({pct(y)})",
                      f"Preço {valor(a.get('preco'), m, fx, eur)}; dividendo anual {valor(div.get('anual'), m, fx, eur)}.{aviso}")
+
+        # ❔🕰️ preço duvidoso ou desatualizado, quando passa a estar assim (qualidade.py)
+        tp = _tipo_preco(a)
+        if tp and v and not primeira_vez_precos and tp != _tipo_preco(v) and _ativo(e, tp, cart):
+            pq = a["preco_qualidade"]
+            nota = pq.get("nota") or ""
+            if tp == "preco_duvidoso":
+                novo(tp, f"duvidoso|{t}|{semana}", "preço duvidoso", f"{nota} Confirma o preço na XTB antes de decidir.")
+            else:  # uma só vez por paragem: a chave é o dia do último fecho
+                parada = pq["estado"] == "nao_negociada"
+                novo(tp, f"parado|{t}|{pq.get('data_fecho')}", "parece já não ser negociada" if parada else "preço desatualizado",
+                     f"{nota} Vê na XTB se ainda se pode negociar.")
 
         # 📅 nova data ex-dividendo anunciada + 🔔 véspera (último dia para comprar)
         ex = pag.get("proxima_ex_anunciada")

@@ -138,6 +138,8 @@ PARAMETROS_PADRAO: dict = {
         "yield_alto": {"carteira": True, "favoritos": True},
         "nova_ex": {"carteira": True, "favoritos": True},
         "vespera_ex": {"carteira": True, "favoritos": True},  # último dia para comprar
+        "preco_duvidoso": {"carteira": True, "favoritos": True},  # muito longe do último fecho
+        "preco_desatualizado": {"carteira": True, "favoritos": True},  # sem fechos novos ou já não negociada
         "falha_atualizacao": True,
     },
     # Fase 7 — Pagamentos que não se repetem (dividendos especiais, empresas que (re)começam a pagar).

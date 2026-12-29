@@ -195,7 +195,7 @@ for (const [nome, largura, altura] of [['definicoes-alertas-pc', 1366, 900], ['d
   await verificar(nome, '#/definicoes#alertas', {
     largura, altura, espera: '[data-tipos-alerta]',
     extra: async (p, erros) => {
-      if ((await p.locator('[data-tipos-alerta] tbody tr').count()) !== 6) erros.push('faltam tipos de alerta')
+      if ((await p.locator('[data-tipos-alerta] tbody tr').count()) !== 8) erros.push('faltam tipos de alerta')
       const campo = p.locator('[id="alertas.yield_limite"] input')
       if ((await campo.inputValue()) !== '10') erros.push(`limite do yield por defeito: ${await campo.inputValue()}`)
       await campo.fill('12'); await campo.press('Enter')

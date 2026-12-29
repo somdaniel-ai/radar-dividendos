@@ -48,7 +48,7 @@ def _ler(pasta):
             if f.suffix == ".json":
                 d = json.loads(f.read_text(encoding="utf-8"))
                 if nome == "meta.json":
-                    d = {k: v for k, v in d.items() if k not in ("duracao_segundos", "decisoes_conta")}
+                    d = {k: v for k, v in d.items() if k not in ("duracao_segundos", "decisoes_conta", "alertas_preco")}  # só dizem se há conta ligada
                 out[nome] = json.dumps(d)  # mantém a ordem das chaves: também conta
             elif f.suffix != ".gz":  # o gzip leva a hora a que foi escrito
                 out[nome] = f.read_text(encoding="utf-8")

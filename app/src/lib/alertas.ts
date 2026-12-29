@@ -4,7 +4,8 @@ import { obterCliente } from './supabase'
 
 export interface Alerta {
   chave: string
-  tipo: 'abaixo_justo' | 'dividendo_aumento' | 'dividendo_corte' | 'atrasado' | 'yield_alto' | 'nova_ex' | 'vespera_ex' | 'falha' | 'teste'
+  tipo: 'abaixo_justo' | 'dividendo_aumento' | 'dividendo_corte' | 'atrasado' | 'yield_alto' | 'nova_ex' | 'vespera_ex'
+    | 'preco_duvidoso' | 'preco_desatualizado' | 'falha' | 'teste'
   ticker: string | null
   titulo: string
   texto: string
@@ -25,6 +26,8 @@ export const ALERTAS_PADRAO = {
   yield_alto: { carteira: true, favoritos: true },
   nova_ex: { carteira: true, favoritos: true },
   vespera_ex: { carteira: true, favoritos: true },
+  preco_duvidoso: { carteira: true, favoritos: true },
+  preco_desatualizado: { carteira: true, favoritos: true },
   falha_atualizacao: true,
 }
 export type EscolhasAlertas = typeof ALERTAS_PADRAO
@@ -37,11 +40,13 @@ export const TIPOS_ALERTA = [
   { id: 'atrasado', emoji: '⏰', nome: 'Pagamento atrasado ou suspenso', ajuda: 'Quando o pagamento esperado passa da data.' },
   { id: 'abaixo_justo', emoji: '💚', nome: 'Preço abaixo do preço justo', ajuda: 'Quando passa de acima para abaixo (no máximo 1 vez por semana).' },
   { id: 'yield_alto', emoji: '🔥', nome: 'Yield líquido acima do limite', ajuda: 'Quando passa o limite de cima (⚠️ se tiver sinais de armadilha).' },
+  { id: 'preco_duvidoso', emoji: '❔', nome: 'Preço duvidoso', ajuda: 'Quando o preço do momento fica muito longe do último fecho (mais de 15%). No máximo 1 vez por semana.' },
+  { id: 'preco_desatualizado', emoji: '🕰️', nome: 'Preço desatualizado', ajuda: 'Quando a ação fica 5 dias úteis sem preço novo ou parece já não ser negociada.' },
 ] as const
 
 export const EMOJI_ALERTA: Record<Alerta['tipo'], string> = {
   falha: '⚠️', vespera_ex: '⏳', nova_ex: '📅', dividendo_corte: '📉', atrasado: '⏰', dividendo_aumento: '📈',
-  abaixo_justo: '💚', yield_alto: '🔥', teste: '✅',
+  abaixo_justo: '💚', yield_alto: '🔥', preco_duvidoso: '❔', preco_desatualizado: '🕰️', teste: '✅',
 }
 
 const COLUNAS = 'chave,tipo,ticker,titulo,texto,criado_em,enviado_em,lido'

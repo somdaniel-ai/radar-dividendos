@@ -533,6 +533,7 @@ def executar(saida: Path, tickers: list[str] | None = None, limite: int | None =
     _escrever(saida / "radar.json", {"gerado_em": meta["gerado_em"], "acoes": resumos})
     # tamanho real (sem compressão), para a app mostrar o progresso na primeira abertura
     meta["tamanho_radar"] = (saida / "radar.json").stat().st_size
+    meta["alertas_preco"] = bool(antigo_meta.get("alertas_preco"))
     # alertas da carteira e dos favoritos (no registo só contagens: o repositório é público)
     anteriores = pessoais.ler_anteriores()
     if ctx_alertas is not None:
@@ -541,8 +542,11 @@ def executar(saida: Path, tickers: list[str] | None = None, limite: int | None =
             novos_al, antigos_al, mudou = pessoais.para_alertas(
                 {r["ticker"]: r for r in resumos}, antigo_radar, privados, decisoes if conta is not None else None,
                 anteriores, com_versao)
-            itens_alerta = al.calcular(novos_al, antigos_al, ctx_alertas, hoje, p["pagamentos"]["tolerancia_igual"], mudou)
+            itens_alerta = al.calcular(novos_al, antigos_al, ctx_alertas, hoje, p["pagamentos"]["tolerancia_igual"], mudou,
+                                       primeira_vez_precos=not meta["alertas_preco"])
             novos_alertas = al.registar(itens_alerta)
+            if novos_alertas is not None:
+                meta["alertas_preco"] = True  # já começaram: daqui em diante, um aviso por mudança
             log.info("Alertas: %s calculados, %s novos", len(itens_alerta), novos_alertas if novos_alertas is not None else "?")
         except Exception as e:  # noqa: BLE001 — só o tipo: o texto do erro podia ter tickers
             log.error("Não foi possível calcular os alertas (%s)", type(e).__name__)
