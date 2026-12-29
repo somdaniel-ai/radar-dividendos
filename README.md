@@ -15,7 +15,9 @@ Aplicação pessoal para analisar ações e ETFs de dividendos disponíveis na X
 | 4 | Supabase: login e carteira | ✅ concluída |
 | 5 | Simulador, Meta de rendimento e Projeção | ✅ concluída |
 | 6 | Calendário, Alertas (Telegram) e "Atualizar agora" | ✅ concluída |
-| 7 | Afinações (rapidez, acessibilidade, cópia de segurança, documentação, revisão de segurança) | ⏳ |
+| 7 | Afinações (qualidade dos dados, rapidez, acessibilidade, cópia de segurança, documentação, revisão de segurança) | ✅ concluída |
+
+**Para depois** (nada disto impede o uso da app): mais uma camada de proteção no browser, e corrigir o erro que dois instrumentos do universo dão todas as noites.
 
 Ideias avaliadas para o futuro (outras corretoras, notificações no iPhone, outras fontes de dados): [docs/avaliacao-corretoras-e-ideias.md](docs/avaliacao-corretoras-e-ideias.md).
 
@@ -38,6 +40,7 @@ Toque no nome de uma ação para abrir a sua página:
 - **Dois preços justos:** o do seu yield alvo (por defeito 6%) e o histórico (o yield habitual da própria ação nos últimos 5 anos).
 - **Gráfico dos dividendos:** azul = normais, laranja = extraordinários, verde = aumentos, vermelho = cortes. Toque num ponto para ver a data e o valor.
 - **❓ Possíveis extraordinários:** pagamentos que parecem especiais. Pode confirmar ou rejeitar nas Definições.
+- **Avisos sobre o preço ou os dividendos:** ❔ preço duvidoso, 🕰️ preço antigo, ⛔ fora do ranking, ⏳ pagamento por confirmar. O texto do aviso diz o que se passa; as regras estão em [Qualidade dos dados](#qualidade-dos-dados).
 - **As minhas notas:** um espaço para escrever o que quiser sobre a ação.
 - O link **"← Voltar a…"** leva de volta à página de onde veio, no mesmo sítio.
 
@@ -59,7 +62,10 @@ Toque no nome de uma ação para abrir a sua página:
 ### 5. Datas e alertas
 
 - **Calendário:** datas ex-dividendo e de pagamento das ações da carteira e dos favoritos. Para receber um dividendo, é preciso ter a ação **antes** da data ex-dividendo.
-- **Alertas** (só com conta): uma mensagem por dia no Telegram com novas datas, aumentos ou cortes, atrasos e preços atrativos. Escolhe-se tudo em Definições → Alertas.
+- **Alertas** (só com conta): uma mensagem por dia no Telegram com novas datas, aumentos ou cortes, atrasos, preços atrativos e preços duvidosos ou desatualizados. Escolhe-se tudo em Definições → Alertas.
+  - **❔ Preço duvidoso:** o preço do momento está a mais de 15% do último fecho. Pode ser verdade (uma grande queda) ou um erro do Yahoo: confirme na XTB. No máximo um aviso por semana e por ação.
+  - **🕰️ Preço desatualizado:** a ação está há 5 dias úteis ou mais sem preço novo, ou parece já não ser negociada. Um aviso por cada paragem.
+  - Quando estes dois alertas começam, as ações que já estão assim vêm todas num só aviso. Depois, só avisam quando acontece a outra ação.
 - **⟳** (só com conta): atualiza os preços na hora ou lança uma atualização completa ([mais pormenores](#atualizar-agora-)).
 
 ### 6. Ajustar à sua maneira (Definições)
@@ -487,6 +493,50 @@ A lista completa fica em `data/extraordinarios_suspeitos.json`.
   - **Estado:** `data/meta.json` → "traducoes" mostra quantas descrições foram traduzidas, quanto tempo demorou e quantas faltam.
   - **Cópia pública:** as traduções ficam também em `data/traducoes.json`, publicada com a app. Assim, se a cache do GitHub se perder, recuperam-se sem traduzir outra vez.
 
+### Qualidade dos dados
+
+O Yahoo às vezes falha: preços parados há meses, pagamentos em falta, dividendos especiais misturados com os normais. O motor confirma os dados antes de fazer contas. Quando há dúvidas, escolhe o valor mais prudente e mostra um aviso na página da ação. A página **Sobre** diz quantos casos houve em cada atualização.
+
+**Preço** (`pipeline/radar/qualidade.py`): o preço do momento é comparado com os últimos fechos.
+
+| Situação | O que o motor faz |
+|---|---|
+| Preço do momento mais antigo do que o último fecho, ou em falta | Usa o último fecho |
+| Preço noutra unidade (×100, por exemplo pence em vez de libras) | Corrige-o |
+| Diferença de mais de 15% | **Preço duvidoso**: conta o mais alto, para a ação não subir no ranking por engano |
+| 5 dias úteis ou mais sem fecho novo, quando as outras ações da mesma bolsa têm | **Preço desatualizado**: sai do ranking |
+| 15 dias úteis ou mais | **Parece já não ser negociada**: sai do ranking |
+
+As ações fora do ranking continuam a abrir pela pesquisa, pelos Favoritos e pela Carteira.
+
+**Pagamentos que não se repetem** (`recorrencia.py`): um dividendo pago uma só vez não é multiplicado como se fosse voltar a acontecer.
+- **Repete-se** se houver pelo menos 3 pagamentos em 24 meses, ou se o anterior tiver sido até 18 meses antes.
+- **Falhou um ano**, mas antes pagava com regularidade: mantém o yield, com um aviso.
+- **Histórico curto** (menos de 24 meses de dados): com vários pagamentos parecidos, mantém o yield mas com menos pontos; com um só, não conta para o yield.
+- **Não se repete:** o yield fica a 0 e a página mostra o valor que foi pago.
+
+**Dividendo intercalar e final** (`calculos/padrao.py`): muitas empresas europeias pagam um valor pequeno e outro grande, sempre pela mesma ordem.
+- Cada pagamento é comparado com o **mesmo pagamento do ano anterior**, e não com o último. Assim, o pequeno não parece um corte.
+- O dividendo anual é a soma dos pagamentos de um ano.
+- Um pagamento que já devia ter aparecido fica ⏳ **por confirmar**. Se passarem mais de 30 dias, deixa de contar até aparecer.
+
+**Confirmações à mão** (`pipeline/universo/confirmacoes.csv`): para o que o Yahoo não mostra e se confirmou numa fonte pública. O ficheiro é público: não escreva nele nada pessoal, nem que tem a ação. Cada linha tem estas colunas:
+
+| Coluna | O que se escreve |
+|---|---|
+| `ticker_xtb` | O símbolo da XTB (ex.: `KO.US`) |
+| `tipo` | `pago` (pagamento que falta no Yahoo), `nao_pago` (a empresa não pagou dessa vez), `suspenso` (deixou de pagar), `a_ser_comprada` (está a ser comprada por outra) ou `calendario` (mudou o número de pagamentos por ano) |
+| `data` | A data do acontecimento (`AAAA-MM-DD`). Em `pago`, é a data ex-dividendo |
+| `valor` | Em `pago`, o valor por ação, na moeda da linha da XTB. Em `calendario`, quantos pagamentos por ano. Nos outros, vazio |
+| `estado` | Só em `a_ser_comprada`: `em_curso`, `concluida` ou `cancelada` |
+| `verificado_em` | O dia em que confirmou (`AAAA-MM-DD`) |
+| `fonte` | O endereço da página onde confirmou. É obrigatório |
+| `nota` | Uma explicação curta |
+
+- Se o Yahoo passar a mostrar um pagamento que está no ficheiro, conta o do Yahoo, nunca os dois.
+- Uma linha com erros é ignorada, com um aviso no registo.
+- Suspensões, pagamentos que não aconteceram e compras ganham o aviso 📝 "por rever" ao fim de 180 dias: confirme outra vez e mude a data em `verificado_em`.
+
 ### Atualização parcial e falhas
 
 - `--tickers` só atualiza as ações pedidas; as outras ficam no radar tal como estavam.
@@ -511,14 +561,15 @@ Cada ação recebe uma `categoria`, detetada pela descrição do Yahoo:
 
 ### Como os cálculos funcionam (resumo)
 
-Os valores entre parênteses são os valores por defeito. Todos podem ser alterados em `pipeline/radar/parametros.py` e, a partir da Fase 2, nas Definições da app.
+Os valores entre parênteses são os valores por defeito. Todos podem ser alterados em `pipeline/radar/parametros.py` e, a maior parte, nas Definições da app.
 
 - **Frequência:** usa a mediana dos últimos 6 intervalos entre pagamentos.
+- **Preços e pagamentos com dúvidas:** ver [Qualidade dos dados](#qualidade-dos-dados).
 - **Extraordinários** (ficam fora do rendimento "normal" e da consistência):
   - um dividendo maior do que 2× os vizinhos;
   - num ano com mais pagamentos do que o normal, o pagamento a mais que chega fora do ritmo;
   - os que estão registados em `extraordinarios.csv`.
-- **Dividendo anual:** último dividendo normal × pagamentos por ano, como no Excel. Também é mostrado o total dos últimos 12 meses (TTM).
+- **Dividendo anual:** último dividendo normal × pagamentos por ano, como no Excel. Também é mostrado o total dos últimos 12 meses (TTM). Nas empresas com dividendo intercalar e final, é a soma dos pagamentos de um ano.
 - **Yield:** bruto = dividendo anual ÷ preço; líquido = bruto × (1 − imposto) (imposto 30%).
 - **Impostos, modo avançado:** retenção no país de origem + imposto em Portugal, com desconto da retenção até ao limite da convenção. Exemplo para os EUA: com W-8BEN, 15% + 13% = 28%; sem W-8BEN, 30% + 13% = 43%. **Estas taxas devem ser confirmadas por si.**
 - **Preço justo (alvo):** dividendo anual ÷ yield alvo (6%).
